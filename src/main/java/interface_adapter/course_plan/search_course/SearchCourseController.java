@@ -6,11 +6,21 @@ import use_case.search_course.SearchCourseInputData;
 public class SearchCourseController {
     private final SearchCourseInputBoundary interactor;
 
+    /**
+     * Creates the course search controller.
+     *
+     * @param interactor the course search input boundary
+     */
     public SearchCourseController(
             SearchCourseInputBoundary interactor) {
         this.interactor = interactor;
     }
 
+    /**
+     * Submits a course lookup.
+     *
+     * @param courseId the course ID
+     */
     public void execute(String courseId) {
         interactor.execute(
                 new SearchCourseInputData(courseId));
