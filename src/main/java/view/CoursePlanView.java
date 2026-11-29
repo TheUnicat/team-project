@@ -10,6 +10,9 @@ import interface_adapter.course_plan.search_course.SearchCourseController;
 import javax.swing.*;
 import java.awt.*;
 
+/**
+ * Displays course search results and the student's planned courses.
+ */
 public class CoursePlanView extends JPanel
         implements CoursePlanViewModelListener {
 
@@ -105,6 +108,9 @@ public class CoursePlanView extends JPanel
         add(statusLabel, BorderLayout.SOUTH);
     }
 
+    /**
+     * Submits the course from the latest successful search with the selected year and session.
+     */
     private void submit() {
         final String courseId =
                 viewModel.getState().getSelectedCourseId();
@@ -126,6 +132,9 @@ public class CoursePlanView extends JPanel
                 courseIdField.getText());
     }
 
+    /**
+     * Refreshes the plan list, selected course, and status message from the view model.
+     */
     @Override
     public void stateChanged() {
         final CoursePlanState state =

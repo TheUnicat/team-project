@@ -3,6 +3,9 @@ package entity;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Holds a student's planned courses across study years and sessions.
+ */
 public class CoursePlan {
     private final List<PlannedCourse> plannedCourses;
 
@@ -14,6 +17,11 @@ public class CoursePlan {
         plannedCourses.add(plannedCourse);
     }
 
+    /**
+     * Removes all plan entries with the given course ID, regardless of session.
+     *
+     * @param courseId the course ID to remove
+     */
     public void removeCourse(String courseId) {
         plannedCourses.removeIf(
                 course -> course.getCourseId()
@@ -30,6 +38,11 @@ public class CoursePlan {
         return false;
     }
 
+    /**
+     * Returns a copy of the plan's course list.
+     *
+     * @return a list that callers can edit independently of the plan
+     */
     public List<PlannedCourse> getPlannedCourses() {
         return new ArrayList<>(plannedCourses);
     }

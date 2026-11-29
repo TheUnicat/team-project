@@ -28,6 +28,9 @@ import javax.swing.JPanel;
 import javax.swing.WindowConstants;
 import java.awt.CardLayout;
 
+/**
+ * Assembles the Swing views and connects them to their use cases.
+ */
 public class AppBuilder {
     private final CardLayout cardLayout;
     private final JPanel rootPanel;
@@ -108,6 +111,11 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Connects the course plan view to the in-memory plan storage.
+     *
+     * @return this builder
+     */
     public AppBuilder addAddCourseUseCase() {
         final AddCoursePresenter presenter =
                 new AddCoursePresenter(coursePlanViewModel);
@@ -125,6 +133,11 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Connects the course plan view to the U of T course catalog.
+     *
+     * @return this builder
+     */
     public AppBuilder addSearchCourseUseCase() {
         final SearchCoursePresenter searchPresenter =
                 new SearchCoursePresenter(
@@ -145,6 +158,11 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Creates the application window with the login screen selected.
+     *
+     * @return the configured application window
+     */
     public JFrame build() {
         final JFrame application =
                 new JFrame("Course Planner");
