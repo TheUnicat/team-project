@@ -21,6 +21,7 @@ import use_case.signup.SignupInteractor;
 import view.CoursePlanView;
 import view.LoginView;
 import view.SignupView;
+import data_access.CourseAPI;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -131,7 +132,7 @@ public class AppBuilder {
 
         final SearchCourseInteractor searchInteractor =
                 new SearchCourseInteractor(
-                        dataAccess,
+                        new CourseAPI(),
                         searchPresenter);
 
         final SearchCourseController searchController =
