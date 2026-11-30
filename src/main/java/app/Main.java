@@ -14,9 +14,8 @@ public class Main {
                 .addSignupUseCase()
                 .addSearchCourseUseCase()
                 .addAddCourseUseCase()
-                .addAddCourseUseCase()
                 .addTrackGraduationProgressUseCase()
-                .build()
+                .build();
 
         application.pack();
         application.setLocationRelativeTo(null);
