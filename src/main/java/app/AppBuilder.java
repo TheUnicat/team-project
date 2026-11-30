@@ -22,11 +22,25 @@ import view.CoursePlanView;
 import view.LoginView;
 import view.SignupView;
 import data_access.CourseAPI;
+import data_access.InMemoryGraduationProgressDataAccessObject;
+import data_access.ProgramRequirementsLoader;
+import entity.Program;
+import entity.ProgramType;
+import entity.Requirement;
+import interface_adapter.track_graduation_progress.TrackGraduationProgressController;
+import interface_adapter.track_graduation_progress.TrackGraduationProgressPresenter;
+import interface_adapter.track_graduation_progress.TrackGraduationProgressViewModel;
+import use_case.track_graduation_progress.TrackGraduationProgressInteractor;
+import view.TrackGraduationProgressView;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.WindowConstants;
 import java.awt.CardLayout;
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Assembles the Swing views and connects them to their use cases.
@@ -154,6 +168,45 @@ public class AppBuilder {
 
         coursePlanView.setSearchCourseController(
                 searchController);
+
+        return this;
+    }
+
+    /**
+     * Connects the graduation progress view to the shared course plan.
+     *
+     * @return this builder
+     */
+    public AppBuilder addTrackGraduationProgressUseCase() {
+        final String degreeId = "HBSC";
+        final String programId = "ASMAJ1689";
+
+        final List<Requirement> requirements;
+        try {
+            requirements = new ProgramRequirementsLoader()
+                    .loadSecondYearRequirements(programId);
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not load graduation requirements", e);
+        }
+
+        final Program program = new Program(
+                programId, "Computer Science Major", ProgramType.MAJOR, requirements);
+
+        final InMemoryGraduationProgressDataAccessObject graduationDataAccess =
+                new InMemoryGraduationProgressDataAccessObject(
+                        dataAccess.getCoursePlan(), Map.of(), Map.of(programId, program), Set.of());
+
+        final TrackGraduationProgressViewModel viewModel =
+                new TrackGraduationProgressViewModel();
+        final TrackGraduationProgressPresenter presenter =
+                new TrackGraduationProgressPresenter(viewModel, programId);
+        final TrackGraduationProgressInteractor interactor =
+                new TrackGraduationProgressInteractor(graduationDataAccess, presenter);
+        final TrackGraduationProgressController controller =
+                new TrackGraduationProgressController(interactor);
+
+        coursePlanView.setGraduationProgressView(
+                new TrackGraduationProgressView(controller, viewModel, degreeId, programId));
 
         return this;
     }
