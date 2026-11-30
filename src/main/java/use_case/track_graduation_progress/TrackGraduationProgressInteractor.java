@@ -60,18 +60,18 @@ public class TrackGraduationProgressInteractor
 
         List<RequirementProgress> results = new ArrayList<>();
         for (Requirement requirement : requirements.get()) {
-            String courseId = requirement.getCourseId();
+            List<String> courseOptions = requirement.getCourseOptions();
             RequirementProgress.Status status;
 
-            if (completedCourseIds.contains(courseId)) {
+            if (courseOptions.stream().anyMatch(completedCourseIds::contains)) {
                 status = RequirementProgress.Status.SATISFIED;
-            } else if (plannedCourseIds.contains(courseId)) {
+            } else if (courseOptions.stream().anyMatch(plannedCourseIds::contains)) {
                 status = RequirementProgress.Status.EXPECTED;
             } else {
                 status = RequirementProgress.Status.MISSING;
             }
 
-            results.add(new RequirementProgress(courseId, status));
+            results.add(new RequirementProgress(courseOptions, status));
         }
 
         return new GraduationTargetProgress(targetId, true, results);

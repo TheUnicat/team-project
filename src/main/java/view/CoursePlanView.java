@@ -177,6 +177,14 @@ public class CoursePlanView extends JPanel
             AddCourseController addCourseController) {
         this.addCourseController = addCourseController;
     }
+    /**
+     * Adds the graduation progress view beside the course plan.
+     *
+     * @param progressView the graduation progress view to display
+     */
+    public void setGraduationProgressView(TrackGraduationProgressView progressView) {
+        add(progressView, BorderLayout.EAST);
+    }
 
     public void setSearchCourseController(
             SearchCourseController searchCourseController) {

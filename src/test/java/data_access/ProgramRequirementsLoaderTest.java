@@ -4,6 +4,7 @@ import entity.Requirement;
 import org.junit.Test;
 
 import java.io.IOException;
+import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 
@@ -14,6 +15,6 @@ public class ProgramRequirementsLoaderTest {
         Requirement requirement =
                 loader.loadSecondYearCourseRequirement("ASMAJ1689", "CSC207H1");
 
-        assertEquals("CSC207H1", requirement.getCourseId());
+        assertEquals(List.of("CSC207H1"), requirement.getCourseOptions());
     }
 }

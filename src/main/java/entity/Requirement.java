@@ -1,23 +1,46 @@
 package entity;
+
+import java.util.List;
+
 /**
- * A graduation requirement that is satisfied by completing a specific course.
+ * A requirement satisfied by completing any one of its course options.
  */
 public class Requirement {
-    private final String courseId;
+    private final List<String> courseOptions;
+
     /**
-     * Creates a requirement for the specified course.
+     * Creates a requirement for one specific course.
      *
-     * @param courseId the ID of the course that must be completed
+     * @param courseId the ID of the required course
      */
     public Requirement(String courseId) {
-        this.courseId = courseId;
+        this(List.of(courseId));
     }
+
+    private Requirement(List<String> courseOptions) {
+        if (courseOptions.isEmpty()) {
+            throw new IllegalArgumentException("A requirement needs at least one course option");
+        }
+        this.courseOptions = List.copyOf(courseOptions);
+    }
+
     /**
-     * Returns the ID of the required course.
+     * Creates one requirement with alternative courses.
      *
-     * @return the ID of the course that must be completed
+     * @param courseOptions the IDs of courses that can satisfy the requirement
+     * @return a requirement satisfied by any one of the listed courses
      */
-    public String getCourseId() {
-        return courseId;
+    public static Requirement anyOf(List<String> courseOptions) {
+        return new Requirement(courseOptions);
     }
+
+    /**
+     * Returns the course options that can satisfy this requirement.
+     *
+     * @return the immutable list of course options
+     */
+    public List<String> getCourseOptions() {
+        return courseOptions;
+    }
+
 }
