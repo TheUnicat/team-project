@@ -10,11 +10,17 @@ public class AddCoursePresenter
 
     private final CoursePlanViewModel viewModel;
 
+    /**
+     * Creates a presenter for add-course results.
+     *
+     * @param viewModel the course plan view model to update
+     */
     public AddCoursePresenter(
             CoursePlanViewModel viewModel) {
         this.viewModel = viewModel;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void prepareSuccessView(
             AddCourseOutputData outputData) {
@@ -37,6 +43,7 @@ public class AddCoursePresenter
         viewModel.notifyStateChanged();
     }
 
+    /** {@inheritDoc} */
     @Override
     public void prepareFailView(String errorMessage) {
         final CoursePlanState state =

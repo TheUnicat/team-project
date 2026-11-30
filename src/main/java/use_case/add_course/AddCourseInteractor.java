@@ -2,12 +2,21 @@ package use_case.add_course;
 
 import entity.PlannedCourse;
 
+/**
+ * Adds a course to the plan for the selected study year and session.
+ */
 public class AddCourseInteractor
         implements AddCourseInputBoundary {
 
     private final AddCourseDataAccessInterface dataAccess;
     private final AddCourseOutputBoundary presenter;
 
+    /**
+     * Creates the add-course use case.
+     *
+     * @param dataAccess the course plan storage
+     * @param presenter the output boundary for the result
+     */
     public AddCourseInteractor(
             AddCourseDataAccessInterface dataAccess,
             AddCourseOutputBoundary presenter) {
@@ -15,6 +24,7 @@ public class AddCourseInteractor
         this.presenter = presenter;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void execute(AddCourseInputData inputData) {
 

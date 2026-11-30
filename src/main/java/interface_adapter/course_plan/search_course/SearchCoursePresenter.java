@@ -10,11 +10,17 @@ public class SearchCoursePresenter
 
     private final CoursePlanViewModel viewModel;
 
+    /**
+     * Creates a presenter for course search results.
+     *
+     * @param viewModel the course plan view model to update
+     */
     public SearchCoursePresenter(
             CoursePlanViewModel viewModel) {
         this.viewModel = viewModel;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void prepareSuccessView(
             SearchCourseOutputData outputData) {
@@ -28,6 +34,7 @@ public class SearchCoursePresenter
         viewModel.notifyStateChanged();
     }
 
+    /** {@inheritDoc} */
     @Override
     public void prepareFailView(String errorMessage) {
         final CoursePlanState state = viewModel.getState();

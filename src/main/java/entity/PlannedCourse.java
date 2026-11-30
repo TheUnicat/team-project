@@ -1,5 +1,8 @@
 package entity;
 
+/**
+ * Places a course in a specific study year and session.
+ */
 public class PlannedCourse {
     private final String courseId;
     private final int studyYear;
