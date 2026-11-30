@@ -2,6 +2,7 @@ package entity;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Holds a student's planned courses across study years and sessions.
@@ -41,6 +42,19 @@ public class CoursePlan {
         plannedCourses.removeIf(
                 course -> course.getCourseId()
                         .equals(courseId));
+    }
+
+    /**
+     * Removes one entry at the given position in the ordered plan.
+     *
+     * @param courseIndex the zero-based position of the entry
+     * @return the removed entry, or empty if the position is invalid
+     */
+    public Optional<PlannedCourse> removeCourseAt(int courseIndex) {
+        if (courseIndex < 0 || courseIndex >= plannedCourses.size()) {
+            return Optional.empty();
+        }
+        return Optional.of(plannedCourses.remove(courseIndex));
     }
 
     public boolean containsCourse(String courseId) {

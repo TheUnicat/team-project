@@ -28,6 +28,15 @@ public class CoursePlanState {
         return updated;
     }
 
+    /**
+     * Removes the displayed row at the deleted entry's original plan position.
+     *
+     * @param courseIndex the entry's zero-based position before deletion
+     */
+    public void removePlannedCourseAt(int courseIndex) {
+        plannedCourses.remove(courseIndex);
+    }
+
     public String getSuccessMessage() {
         return successMessage;
     }

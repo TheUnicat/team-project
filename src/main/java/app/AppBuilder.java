@@ -6,6 +6,8 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.course_plan.CoursePlanViewModel;
 import interface_adapter.course_plan.add_course.AddCourseController;
 import interface_adapter.course_plan.add_course.AddCoursePresenter;
+import interface_adapter.course_plan.delete_course.DeleteCourseController;
+import interface_adapter.course_plan.delete_course.DeleteCoursePresenter;
 import interface_adapter.course_plan.search_course.SearchCourseController;
 import interface_adapter.course_plan.search_course.SearchCoursePresenter;
 import interface_adapter.course_plan.update_course_status.UpdateCourseStatusController;
@@ -17,6 +19,7 @@ import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupPresenter;
 import interface_adapter.signup.SignupViewModel;
 import use_case.add_course.AddCourseInteractor;
+import use_case.delete_course.DeleteCourseInteractor;
 import use_case.login.LoginInteractor;
 import use_case.search_course.SearchCourseInteractor;
 import use_case.signup.SignupInteractor;
@@ -184,6 +187,20 @@ public class AppBuilder {
         final UpdateCourseStatusPresenter presenter = new UpdateCourseStatusPresenter(coursePlanViewModel);
         final UpdateCourseStatusInteractor interactor = new UpdateCourseStatusInteractor(dataAccess, presenter);
         coursePlanView.setUpdateCourseStatusController(new UpdateCourseStatusController(interactor));
+        return this;
+    }
+
+    /**
+     * Connects course deletion to the same plan storage used to add courses.
+     *
+     * @return this builder
+     */
+    public AppBuilder addDeleteCourseUseCase() {
+        final DeleteCoursePresenter presenter = new DeleteCoursePresenter(coursePlanViewModel);
+        final DeleteCourseInteractor interactor = new DeleteCourseInteractor(dataAccess, presenter);
+        final DeleteCourseController controller = new DeleteCourseController(interactor);
+
+        coursePlanView.setDeleteCourseController(controller);
         return this;
     }
 

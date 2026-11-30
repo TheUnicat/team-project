@@ -4,10 +4,14 @@ import entity.CoursePlan;
 import entity.CourseStatus;
 import entity.PlannedCourse;
 import use_case.add_course.AddCourseDataAccessInterface;
+import use_case.delete_course.DeleteCourseDataAccessInterface;
 import use_case.update_course_status.UpdateCourseStatusDataAccessInterface;
 
+import java.util.Optional;
+
 public class InMemoryCourseDataAccessObject
-        implements AddCourseDataAccessInterface, UpdateCourseStatusDataAccessInterface {
+        implements AddCourseDataAccessInterface, DeleteCourseDataAccessInterface,
+        UpdateCourseStatusDataAccessInterface {
 
     private final CoursePlan coursePlan = new CoursePlan();
 
@@ -20,6 +24,12 @@ public class InMemoryCourseDataAccessObject
     @Override
     public boolean updateCourseStatus(int courseIndex, CourseStatus status) {
         return coursePlan.updateCourseStatus(courseIndex, status);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public Optional<PlannedCourse> deleteCourseAt(int courseIndex) {
+        return coursePlan.removeCourseAt(courseIndex);
     }
 
     public CoursePlan getCoursePlan() {

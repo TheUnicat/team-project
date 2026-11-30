@@ -7,6 +7,7 @@ import interface_adapter.course_plan.CoursePlanState;
 import interface_adapter.course_plan.CoursePlanViewModel;
 import interface_adapter.course_plan.CoursePlanViewModelListener;
 import interface_adapter.course_plan.add_course.AddCourseController;
+import interface_adapter.course_plan.delete_course.DeleteCourseController;
 import interface_adapter.course_plan.search_course.SearchCourseController;
 import interface_adapter.course_plan.update_course_status.UpdateCourseStatusController;
 
@@ -24,6 +25,7 @@ public class CoursePlanView extends JPanel
 
     private final CoursePlanViewModel viewModel;
     private AddCourseController addCourseController;
+    private DeleteCourseController deleteCourseController;
     private SearchCourseController searchCourseController;
     private UpdateCourseStatusController updateCourseStatusController;
 
@@ -48,6 +50,8 @@ public class CoursePlanView extends JPanel
             new JButton("Add Course");
 
     private final JButton updateStatusButton = new JButton("Mark Completed");
+    private final JButton deleteButton =
+            new JButton("Delete Selected Course");
 
     private final DefaultListModel<CoursePlanRow> planListModel =
             new DefaultListModel<>();
@@ -67,8 +71,9 @@ public class CoursePlanView extends JPanel
 
         addButton.setEnabled(false);
         updateStatusButton.setEnabled(false);
+        deleteButton.setEnabled(false);
         planList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        planList.addListSelectionListener(event -> refreshStatusButton());
+        planList.addListSelectionListener(event -> refreshPlanActionButtons());
         updateStatusButton.addActionListener(event -> updateSelectedCourseStatus());
 
         searchButton.addActionListener(
@@ -77,6 +82,8 @@ public class CoursePlanView extends JPanel
                 event -> search());
         addButton.addActionListener(
                 event -> submit());
+        deleteButton.addActionListener(
+                event -> deleteSelectedCourse());
     }
 
     private void buildLayout() {
@@ -112,7 +119,10 @@ public class CoursePlanView extends JPanel
         planPanel.add(
                 new JScrollPane(planList),
                 BorderLayout.CENTER);
-        planPanel.add(updateStatusButton, BorderLayout.SOUTH);
+        final JPanel planActions = new JPanel(new FlowLayout(FlowLayout.LEADING));
+        planActions.add(updateStatusButton);
+        planActions.add(deleteButton);
+        planPanel.add(planActions, BorderLayout.SOUTH);
 
         add(controls, BorderLayout.NORTH);
         add(planPanel, BorderLayout.CENTER);
@@ -150,15 +160,24 @@ public class CoursePlanView extends JPanel
         }
     }
 
-    private void refreshStatusButton() {
+    private void refreshPlanActionButtons() {
         final CoursePlanRow selected = planList.getSelectedValue();
         updateStatusButton.setEnabled(selected != null && updateCourseStatusController != null);
+        deleteButton.setEnabled(selected != null && deleteCourseController != null);
         updateStatusButton.setText(selected != null && nextStatus(selected) == CourseStatus.PLANNED
                 ? "Mark Planned" : "Mark Completed");
     }
 
     private static CourseStatus nextStatus(CoursePlanRow row) {
         return row.getStatus() == CourseStatus.PLANNED ? CourseStatus.COMPLETED : CourseStatus.PLANNED;
+    }
+
+    /** Uses the selected row's position in the plan's display order. */
+    private void deleteSelectedCourse() {
+        final int selectedIndex = planList.getSelectedIndex();
+        if (selectedIndex >= 0 && deleteCourseController != null) {
+            deleteCourseController.execute(selectedIndex);
+        }
     }
 
     /**
@@ -170,12 +189,14 @@ public class CoursePlanView extends JPanel
                 viewModel.getState();
 
         final int selectedIndex = planList.getSelectedIndex();
+        final int previousSize = planListModel.size();
         planListModel.clear();
         planListModel.addAll(state.getPlannedCourses());
-        if (selectedIndex >= 0 && selectedIndex < planListModel.size()) {
+        // After a deletion, the old index may now point to a different course.
+        if (selectedIndex >= 0 && planListModel.size() >= previousSize) {
             planList.setSelectedIndex(selectedIndex);
         }
-        refreshStatusButton();
+        refreshPlanActionButtons();
 
         final String selectedCourseId =
                 state.getSelectedCourseId();
@@ -223,6 +244,11 @@ public class CoursePlanView extends JPanel
 
     public void setUpdateCourseStatusController(UpdateCourseStatusController updateCourseStatusController) {
         this.updateCourseStatusController = updateCourseStatusController;
-        refreshStatusButton();
+        refreshPlanActionButtons();
+    }
+
+    public void setDeleteCourseController(DeleteCourseController deleteCourseController) {
+        this.deleteCourseController = deleteCourseController;
+        refreshPlanActionButtons();
     }
 }
