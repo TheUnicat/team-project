@@ -1,5 +1,6 @@
 package interface_adapter.course_plan.add_course;
 
+import interface_adapter.course_plan.CoursePlanRow;
 import interface_adapter.course_plan.CoursePlanState;
 import interface_adapter.course_plan.CoursePlanViewModel;
 import use_case.add_course.AddCourseOutputBoundary;
@@ -27,14 +28,9 @@ public class AddCoursePresenter
         final CoursePlanState state =
                 viewModel.getState();
 
-        final String displayText =
-                outputData.getCourseId()
-                        + " | Year "
-                        + outputData.getStudyYear()
-                        + " | "
-                        + outputData.getSession();
-
-        state.addPlannedCourse(displayText);
+        state.addPlannedCourse(new CoursePlanRow(
+                outputData.getCourseId(), outputData.getStudyYear(),
+                outputData.getSession(), outputData.getStatus()));
         state.setSuccessMessage(
                 outputData.getCourseId()
                         + " was added successfully.");

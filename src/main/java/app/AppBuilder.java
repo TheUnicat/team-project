@@ -8,6 +8,8 @@ import interface_adapter.course_plan.add_course.AddCourseController;
 import interface_adapter.course_plan.add_course.AddCoursePresenter;
 import interface_adapter.course_plan.search_course.SearchCourseController;
 import interface_adapter.course_plan.search_course.SearchCoursePresenter;
+import interface_adapter.course_plan.update_course_status.UpdateCourseStatusController;
+import interface_adapter.course_plan.update_course_status.UpdateCourseStatusPresenter;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
 import interface_adapter.login.LoginViewModel;
@@ -18,6 +20,7 @@ import use_case.add_course.AddCourseInteractor;
 import use_case.login.LoginInteractor;
 import use_case.search_course.SearchCourseInteractor;
 import use_case.signup.SignupInteractor;
+import use_case.update_course_status.UpdateCourseStatusInteractor;
 import view.CoursePlanView;
 import view.LoginView;
 import view.SignupView;
@@ -169,6 +172,18 @@ public class AppBuilder {
         coursePlanView.setSearchCourseController(
                 searchController);
 
+        return this;
+    }
+
+    /**
+     * Connects course status changes to the shared plan and its view model.
+     *
+     * @return this builder
+     */
+    public AppBuilder addUpdateCourseStatusUseCase() {
+        final UpdateCourseStatusPresenter presenter = new UpdateCourseStatusPresenter(coursePlanViewModel);
+        final UpdateCourseStatusInteractor interactor = new UpdateCourseStatusInteractor(dataAccess, presenter);
+        coursePlanView.setUpdateCourseStatusController(new UpdateCourseStatusController(interactor));
         return this;
     }
 

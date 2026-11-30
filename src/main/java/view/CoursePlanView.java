@@ -1,11 +1,14 @@
 package view;
 
 import entity.CourseSession;
+import entity.CourseStatus;
+import interface_adapter.course_plan.CoursePlanRow;
 import interface_adapter.course_plan.CoursePlanState;
 import interface_adapter.course_plan.CoursePlanViewModel;
 import interface_adapter.course_plan.CoursePlanViewModelListener;
 import interface_adapter.course_plan.add_course.AddCourseController;
 import interface_adapter.course_plan.search_course.SearchCourseController;
+import interface_adapter.course_plan.update_course_status.UpdateCourseStatusController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -22,6 +25,7 @@ public class CoursePlanView extends JPanel
     private final CoursePlanViewModel viewModel;
     private AddCourseController addCourseController;
     private SearchCourseController searchCourseController;
+    private UpdateCourseStatusController updateCourseStatusController;
 
     private final JTextField courseIdField =
             new JTextField(10);
@@ -43,10 +47,12 @@ public class CoursePlanView extends JPanel
     private final JButton addButton =
             new JButton("Add Course");
 
-    private final DefaultListModel<String> planListModel =
+    private final JButton updateStatusButton = new JButton("Mark Completed");
+
+    private final DefaultListModel<CoursePlanRow> planListModel =
             new DefaultListModel<>();
 
-    private final JList<String> planList =
+    private final JList<CoursePlanRow> planList =
             new JList<>(planListModel);
 
     private final JLabel statusLabel =
@@ -60,6 +66,10 @@ public class CoursePlanView extends JPanel
         buildLayout();
 
         addButton.setEnabled(false);
+        updateStatusButton.setEnabled(false);
+        planList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        planList.addListSelectionListener(event -> refreshStatusButton());
+        updateStatusButton.addActionListener(event -> updateSelectedCourseStatus());
 
         searchButton.addActionListener(
                 event -> search());
@@ -102,6 +112,7 @@ public class CoursePlanView extends JPanel
         planPanel.add(
                 new JScrollPane(planList),
                 BorderLayout.CENTER);
+        planPanel.add(updateStatusButton, BorderLayout.SOUTH);
 
         add(controls, BorderLayout.NORTH);
         add(planPanel, BorderLayout.CENTER);
@@ -132,6 +143,24 @@ public class CoursePlanView extends JPanel
                 courseIdField.getText());
     }
 
+    private void updateSelectedCourseStatus() {
+        final CoursePlanRow selected = planList.getSelectedValue();
+        if (selected != null && updateCourseStatusController != null) {
+            updateCourseStatusController.execute(planList.getSelectedIndex(), nextStatus(selected));
+        }
+    }
+
+    private void refreshStatusButton() {
+        final CoursePlanRow selected = planList.getSelectedValue();
+        updateStatusButton.setEnabled(selected != null && updateCourseStatusController != null);
+        updateStatusButton.setText(selected != null && nextStatus(selected) == CourseStatus.PLANNED
+                ? "Mark Planned" : "Mark Completed");
+    }
+
+    private static CourseStatus nextStatus(CoursePlanRow row) {
+        return row.getStatus() == CourseStatus.PLANNED ? CourseStatus.COMPLETED : CourseStatus.PLANNED;
+    }
+
     /**
      * Refreshes the plan list, selected course, and status message from the view model.
      */
@@ -140,12 +169,13 @@ public class CoursePlanView extends JPanel
         final CoursePlanState state =
                 viewModel.getState();
 
+        final int selectedIndex = planList.getSelectedIndex();
         planListModel.clear();
-
-        for (String course :
-                state.getPlannedCourses()) {
-            planListModel.addElement(course);
+        planListModel.addAll(state.getPlannedCourses());
+        if (selectedIndex >= 0 && selectedIndex < planListModel.size()) {
+            planList.setSelectedIndex(selectedIndex);
         }
+        refreshStatusButton();
 
         final String selectedCourseId =
                 state.getSelectedCourseId();
@@ -189,5 +219,10 @@ public class CoursePlanView extends JPanel
     public void setSearchCourseController(
             SearchCourseController searchCourseController) {
         this.searchCourseController = searchCourseController;
+    }
+
+    public void setUpdateCourseStatusController(UpdateCourseStatusController updateCourseStatusController) {
+        this.updateCourseStatusController = updateCourseStatusController;
+        refreshStatusButton();
     }
 }
