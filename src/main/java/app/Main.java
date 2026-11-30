@@ -15,6 +15,7 @@ public class Main {
                 .addSearchCourseUseCase()
                 .addAddCourseUseCase()
                 .addDeleteCourseUseCase()
+                .addTrackGraduationProgressUseCase()
                 .build();
 
         application.pack();
