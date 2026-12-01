@@ -13,7 +13,7 @@ public class CoursePlan {
         this.plannedCourses = new ArrayList<>();
     }
 
-    public void addCourse(PlannedCourse plannedCourse) {
+    public synchronized void addCourse(PlannedCourse plannedCourse) {
         plannedCourses.add(plannedCourse);
     }
 
@@ -22,13 +22,13 @@ public class CoursePlan {
      *
      * @param courseId the course ID to remove
      */
-    public void removeCourse(String courseId) {
+    public synchronized void removeCourse(String courseId) {
         plannedCourses.removeIf(
                 course -> course.getCourseId()
                         .equals(courseId));
     }
 
-    public boolean containsCourse(String courseId) {
+    public synchronized boolean containsCourse(String courseId) {
         for (PlannedCourse course : plannedCourses) {
             if (course.getCourseId().equals(courseId)) {
                 return true;
@@ -43,7 +43,7 @@ public class CoursePlan {
      *
      * @return a list that callers can edit independently of the plan
      */
-    public List<PlannedCourse> getPlannedCourses() {
+    public synchronized List<PlannedCourse> getPlannedCourses() {
         return new ArrayList<>(plannedCourses);
     }
 }

@@ -25,8 +25,9 @@ import data_access.CourseAPI;
 import data_access.InMemoryGraduationProgressDataAccessObject;
 import data_access.ProgramRequirementsLoader;
 import entity.Program;
+import entity.LaterYearRequirements;
 import entity.ProgramType;
-import entity.Requirement;
+import entity.CourseCompletionRequirement;
 import interface_adapter.track_graduation_progress.TrackGraduationProgressController;
 import interface_adapter.track_graduation_progress.TrackGraduationProgressPresenter;
 import interface_adapter.track_graduation_progress.TrackGraduationProgressViewModel;
@@ -38,6 +39,8 @@ import javax.swing.JPanel;
 import javax.swing.WindowConstants;
 import java.awt.CardLayout;
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.Optional;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -181,20 +184,33 @@ public class AppBuilder {
         final String degreeId = "HBSC";
         final String programId = "ASMAJ1689";
 
-        final List<Requirement> requirements;
+        final ProgramRequirementsLoader loader = new ProgramRequirementsLoader();
+        final List<CourseCompletionRequirement> firstYearRequirements;
+        final List<CourseCompletionRequirement> requirements;
+        final LaterYearRequirements laterYearRequirements;
         try {
-            requirements = new ProgramRequirementsLoader()
-                    .loadSecondYearRequirements(programId);
+            firstYearRequirements = loader.loadFirstYearRequirements(programId);
+            requirements = loader.loadSecondYearRequirements(programId);
+            laterYearRequirements = loader.loadLaterYearRequirements(programId);
         } catch (IOException e) {
             throw new IllegalStateException("Could not load graduation requirements", e);
         }
 
         final Program program = new Program(
-                programId, "Computer Science Major", ProgramType.MAJOR, requirements);
+                programId, "Computer Science Major", ProgramType.MAJOR,
+                firstYearRequirements, requirements, laterYearRequirements);
 
+        final CourseAPI courseCatalog = new CourseAPI();
         final InMemoryGraduationProgressDataAccessObject graduationDataAccess =
                 new InMemoryGraduationProgressDataAccessObject(
-                        dataAccess.getCoursePlan(), Map.of(), Map.of(programId, program), Set.of());
+                        dataAccess.getCoursePlan(), Map.of(), Map.of(programId, program), Set.of(),
+                        courseId -> {
+                            try {
+                                return courseCatalog.findCourseById(courseId);
+                            } catch (UncheckedIOException e) {
+                                return Optional.empty();
+                            }
+                        });
 
         final TrackGraduationProgressViewModel viewModel =
                 new TrackGraduationProgressViewModel();
