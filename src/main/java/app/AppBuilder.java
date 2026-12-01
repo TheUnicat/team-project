@@ -56,72 +56,6 @@ import view.TrackGraduationProgressView;
  * Assembles the Swing views and connects them to their use cases.
  */
 public class AppBuilder {
-    private final CardLayout cardLayout;
-    private final JPanel rootPanel;
-    private final ViewManagerModel viewManagerModel;
-    private final InMemoryCourseDataAccessObject dataAccess;
-
-    private final InMemoryUserDataAccessObject userDataAccess;
-
-    private CoursePlanView coursePlanView;
-    private CoursePlanViewModel coursePlanViewModel;
-    private LoginView loginView;
-    private LoginViewModel loginViewModel;
-    private SignupView signupView;
-    private SignupViewModel signupViewModel;
-
-    public AppBuilder() {
-        cardLayout = new CardLayout();
-        rootPanel = new JPanel(cardLayout);
-        viewManagerModel = new ViewManagerModel();
-        viewManagerModel.addPropertyChangeListener(
-                evt -> cardLayout.show(rootPanel, (String) evt.getNewValue()));
-        dataAccess =
-                new InMemoryCourseDataAccessObject();
-        userDataAccess = new InMemoryUserDataAccessObject();
-    }
-
-    public AppBuilder addLoginView() {
-        loginViewModel = new LoginViewModel();
-        return this;
-    }
-
-    public AppBuilder addSignupView() {
-        signupViewModel = new SignupViewModel();
-        return this;
-    }
-
-    public AppBuilder addCoursePlanView() {
-        coursePlanViewModel = new CoursePlanViewModel();
-        final ExportTimetablePdfPresenter exportPresenter =
-                new ExportTimetablePdfPresenter(coursePlanViewModel);
-        final ExportTimetablePdfInteractor exportInteractor =
-                new ExportTimetablePdfInteractor(dataAccess, new TimetablePdfFileWriter(), exportPresenter);
-        final ExportTimetablePdfController exportController =
-                new ExportTimetablePdfController(exportInteractor);
-        coursePlanView =
-                new CoursePlanView(coursePlanViewModel, exportController);
-
-        rootPanel.add(
-                coursePlanView,
-                CoursePlanViewModel.VIEW_NAME);
-
-        return this;
-    }
-
-    public AppBuilder addLoginUseCase() {
-        final LoginPresenter presenter =
-                new LoginPresenter(loginViewModel, viewManagerModel);
-
-        final LoginInteractor interactor =
-                new LoginInteractor(userDataAccess, presenter);
-
-        final LoginController controller =
-                new LoginController(interactor, viewManagerModel);
-
-        loginView = new LoginView(loginViewModel, controller);
-        rootPanel.add(loginView, LoginViewModel.VIEW_NAME);
-
   private final CardLayout cardLayout;
   private final JPanel rootPanel;
   private final ViewManagerModel viewManagerModel;
@@ -158,12 +92,15 @@ public class AppBuilder {
   }
 
   public AppBuilder addCoursePlanView() {
-    coursePlanViewModel = new CoursePlanViewModel();
-    coursePlanView = new CoursePlanView(coursePlanViewModel);
+      coursePlanViewModel = new CoursePlanViewModel();
+      final ExportTimetablePdfPresenter exportPresenter = new ExportTimetablePdfPresenter(coursePlanViewModel);
+        final ExportTimetablePdfInteractor exportInteractor = new ExportTimetablePdfInteractor(
+                dataAccess, new TimetablePdfFileWriter(), exportPresenter);
+        final ExportTimetablePdfController exportController = new ExportTimetablePdfController(exportInteractor);
+        coursePlanView = new CoursePlanView(coursePlanViewModel, exportController);
 
-    rootPanel.add(coursePlanView, CoursePlanViewModel.VIEW_NAME);
-
-    return this;
+        rootPanel.add(coursePlanView, CoursePlanViewModel.VIEW_NAME);
+        return this;
   }
 
   public AppBuilder addLoginUseCase() {
