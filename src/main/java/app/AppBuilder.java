@@ -2,6 +2,8 @@ package app;
 
 import data_access.CourseAPI;
 import data_access.InMemoryCourseDataAccessObject;
+import data_access.InMemoryUserDataAccessObject;
+import data_access.TimetablePdfFileWriter;
 import data_access.InMemoryGraduationProgressDataAccessObject;
 import data_access.ProgramRequirementsLoader;
 import data_access.SqliteUserDataAccessObject;
@@ -10,6 +12,8 @@ import entity.ProgramType;
 import entity.Requirement;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.course_plan.CoursePlanViewModel;
+import interface_adapter.course_plan.ExportTimetablePdfController;
+import interface_adapter.course_plan.ExportTimetablePdfPresenter;
 import interface_adapter.course_plan.add_course.AddCourseController;
 import interface_adapter.course_plan.add_course.AddCoursePresenter;
 import interface_adapter.course_plan.delete_course.DeleteCourseController;
@@ -36,6 +40,7 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.WindowConstants;
 import use_case.add_course.AddCourseInteractor;
+import use_case.export_timetable_pdf.ExportTimetablePdfInteractor;
 import use_case.delete_course.DeleteCourseInteractor;
 import use_case.login.LoginInteractor;
 import use_case.search_course.SearchCourseInteractor;
@@ -51,6 +56,71 @@ import view.TrackGraduationProgressView;
  * Assembles the Swing views and connects them to their use cases.
  */
 public class AppBuilder {
+    private final CardLayout cardLayout;
+    private final JPanel rootPanel;
+    private final ViewManagerModel viewManagerModel;
+    private final InMemoryCourseDataAccessObject dataAccess;
+
+    private final InMemoryUserDataAccessObject userDataAccess;
+
+    private CoursePlanView coursePlanView;
+    private CoursePlanViewModel coursePlanViewModel;
+    private LoginView loginView;
+    private LoginViewModel loginViewModel;
+    private SignupView signupView;
+    private SignupViewModel signupViewModel;
+
+    public AppBuilder() {
+        cardLayout = new CardLayout();
+        rootPanel = new JPanel(cardLayout);
+        viewManagerModel = new ViewManagerModel();
+        viewManagerModel.addPropertyChangeListener(
+                evt -> cardLayout.show(rootPanel, (String) evt.getNewValue()));
+        dataAccess =
+                new InMemoryCourseDataAccessObject();
+        userDataAccess = new InMemoryUserDataAccessObject();
+    }
+
+    public AppBuilder addLoginView() {
+        loginViewModel = new LoginViewModel();
+        return this;
+    }
+
+    public AppBuilder addSignupView() {
+        signupViewModel = new SignupViewModel();
+        return this;
+    }
+
+    public AppBuilder addCoursePlanView() {
+        coursePlanViewModel = new CoursePlanViewModel();
+        final ExportTimetablePdfPresenter exportPresenter =
+                new ExportTimetablePdfPresenter(coursePlanViewModel);
+        final ExportTimetablePdfInteractor exportInteractor =
+                new ExportTimetablePdfInteractor(dataAccess, new TimetablePdfFileWriter(), exportPresenter);
+        final ExportTimetablePdfController exportController =
+                new ExportTimetablePdfController(exportInteractor);
+        coursePlanView =
+                new CoursePlanView(coursePlanViewModel, exportController);
+
+        rootPanel.add(
+                coursePlanView,
+                CoursePlanViewModel.VIEW_NAME);
+
+        return this;
+    }
+
+    public AppBuilder addLoginUseCase() {
+        final LoginPresenter presenter =
+                new LoginPresenter(loginViewModel, viewManagerModel);
+
+        final LoginInteractor interactor =
+                new LoginInteractor(userDataAccess, presenter);
+
+        final LoginController controller =
+                new LoginController(interactor, viewManagerModel);
+
+        loginView = new LoginView(loginViewModel, controller);
+        rootPanel.add(loginView, LoginViewModel.VIEW_NAME);
 
   private final CardLayout cardLayout;
   private final JPanel rootPanel;

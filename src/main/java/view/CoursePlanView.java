@@ -6,13 +6,19 @@ import interface_adapter.course_plan.CoursePlanRow;
 import interface_adapter.course_plan.CoursePlanState;
 import interface_adapter.course_plan.CoursePlanViewModel;
 import interface_adapter.course_plan.CoursePlanViewModelListener;
+import interface_adapter.course_plan.ExportTimetablePdfController;
 import interface_adapter.course_plan.add_course.AddCourseController;
 import interface_adapter.course_plan.delete_course.DeleteCourseController;
 import interface_adapter.course_plan.search_course.SearchCourseController;
 import interface_adapter.course_plan.update_course_status.UpdateCourseStatusController;
 
 import javax.swing.*;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
 
 /**
  * Displays course search results and the student's planned courses.
@@ -24,6 +30,7 @@ public class CoursePlanView extends JPanel
             new Color(0, 128, 0);
 
     private final CoursePlanViewModel viewModel;
+    private final ExportTimetablePdfController exportController;
     private AddCourseController addCourseController;
     private DeleteCourseController deleteCourseController;
     private SearchCourseController searchCourseController;
@@ -62,8 +69,9 @@ public class CoursePlanView extends JPanel
     private final JLabel statusLabel =
             new JLabel(" ");
 
-    public CoursePlanView(CoursePlanViewModel viewModel) {
+    public CoursePlanView(CoursePlanViewModel viewModel, ExportTimetablePdfController exportController) {
         this.viewModel = viewModel;
+        this.exportController = exportController;
 
         viewModel.addListener(this);
 
@@ -124,6 +132,12 @@ public class CoursePlanView extends JPanel
         planActions.add(deleteButton);
         planPanel.add(planActions, BorderLayout.SOUTH);
 
+        final JButton exportButton = new JButton("Export as PDF");
+        exportButton.addActionListener(event -> exportTimetable());
+        final JPanel planActions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        planActions.add(exportButton);
+        planPanel.add(planActions, BorderLayout.SOUTH);
+
         add(controls, BorderLayout.NORTH);
         add(planPanel, BorderLayout.CENTER);
         add(statusLabel, BorderLayout.SOUTH);
@@ -153,11 +167,39 @@ public class CoursePlanView extends JPanel
                 courseIdField.getText());
     }
 
+    private void exportTimetable() {
+        final JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Export Timetable as PDF");
+        chooser.setFileFilter(new FileNameExtensionFilter("PDF files", "pdf"));
+        chooser.setSelectedFile(new File("timetable.pdf"));
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        final Path selected = chooser.getSelectedFile().toPath();
+        final String fileName = selected.getFileName().toString();
+        final Path destination = fileName.toLowerCase(Locale.ROOT).endsWith(".pdf")
+                ? selected : selected.resolveSibling(fileName + ".pdf");
+
+        if (Files.isRegularFile(destination) && JOptionPane.showConfirmDialog(
+                this, "Replace " + destination.getFileName() + "?",
+                "Confirm Replacement", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        exportController.execute(destination);
+    }
+
+    /** Uses the selected row's position in the plan's display order. */
+    private void deleteSelectedCourse() {
+        deleteCourseController.execute(planList.getSelectedIndex());
+        
+    }
+    
     private void updateSelectedCourseStatus() {
         final CoursePlanRow selected = planList.getSelectedValue();
         if (selected != null && updateCourseStatusController != null) {
             updateCourseStatusController.execute(planList.getSelectedIndex(), nextStatus(selected));
-        }
     }
 
     private void refreshPlanActionButtons() {
