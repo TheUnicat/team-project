@@ -281,16 +281,14 @@
               "CSC494H1",
               "CSC495H1",
               "CSC494Y1"
-            ],
-            "alternative": "Completion of the ASIP stream"
+            ]
           }
         }
       },
       "manualReview": [
         "Students with sufficient object-oriented programming background may omit CSC108H1 without replacing its credits.",
         "Taking CSC240H1 without CSC165H1 can reduce the required credits by 0.5 without replacement. See the Calendar notes.",
-        "Additional Engineering courses may count in Group C with departmental approval.",
-        "Transfer credits other than U of T exchange credits are capped at 1.0 credit at the 300/400 level and cannot count toward the integrative activity or 0.5-credit 400-level CSC requirement."
+        "Additional Engineering courses may count in Group C with departmental approval."
       ],
       "incompatiblePrograms": [
         "ASSPE1689",
