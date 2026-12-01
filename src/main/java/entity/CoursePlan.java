@@ -19,6 +19,21 @@ public class CoursePlan {
     }
 
     /**
+     * Updates one entry in plan order, even if the course ID appears more than once.
+     *
+     * @param courseIndex the zero-based position in the plan
+     * @param status the new status for the entry
+     * @return whether the position was valid
+     */
+    public boolean updateCourseStatus(int courseIndex, CourseStatus status) {
+        if (courseIndex < 0 || courseIndex >= plannedCourses.size()) {
+            return false;
+        }
+        plannedCourses.set(courseIndex, plannedCourses.get(courseIndex).withStatus(status));
+        return true;
+    }
+
+    /**
      * Removes all plan entries with the given course ID, regardless of session.
      *
      * @param courseId the course ID to remove
