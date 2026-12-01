@@ -8,7 +8,8 @@ import data_access.ProgramRequirementsLoader;
 import data_access.SqliteUserDataAccessObject;
 import entity.Program;
 import entity.ProgramType;
-import entity.Requirement;
+import entity.CourseCompletionRequirement;
+import entity.LaterYearRequirements;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.course_plan.CoursePlanViewModel;
 import interface_adapter.course_plan.ExportTimetablePdfController;
@@ -32,8 +33,10 @@ import interface_adapter.track_graduation_progress.TrackGraduationProgressPresen
 import interface_adapter.track_graduation_progress.TrackGraduationProgressViewModel;
 import java.awt.CardLayout;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -239,50 +242,45 @@ public class AppBuilder {
     final String degreeId = "HBSC";
     final String programId = "ASMAJ1689";
 
-    final List<Requirement> requirements;
+    final ProgramRequirementsLoader loader = new ProgramRequirementsLoader();
+    final List<CourseCompletionRequirement> firstYearRequirements;
+    final List<CourseCompletionRequirement> requirements;
+    final LaterYearRequirements laterYearRequirements;
     try {
-      requirements = new ProgramRequirementsLoader().loadSecondYearRequirements(
-        programId
-      );
+      firstYearRequirements = loader.loadFirstYearRequirements(programId);
+      requirements = loader.loadSecondYearRequirements(programId);
+      laterYearRequirements = loader.loadLaterYearRequirements(programId);
     } catch (IOException e) {
-      throw new IllegalStateException(
-        "Could not load graduation requirements",
-        e
-      );
+      throw new IllegalStateException("Could not load graduation requirements", e);
     }
 
     final Program program = new Program(
-      programId,
-      "Computer Science Major",
-      ProgramType.MAJOR,
-      requirements
-    );
+        programId, "Computer Science Major", ProgramType.MAJOR,
+        firstYearRequirements, requirements, laterYearRequirements);
 
+    final CourseAPI courseCatalog = new CourseAPI();
     final InMemoryGraduationProgressDataAccessObject graduationDataAccess =
-      new InMemoryGraduationProgressDataAccessObject(
-        dataAccess.getCoursePlan(),
-        Map.of(),
-        Map.of(programId, program),
-        Set.of()
-      );
+        new InMemoryGraduationProgressDataAccessObject(
+            dataAccess.getCoursePlan(), Map.of(), Map.of(programId, program), Set.of(),
+            courseId -> {
+              try {
+                return courseCatalog.findCourseById(courseId);
+              } catch (UncheckedIOException e) {
+                return Optional.empty();
+              }
+            });
 
     final TrackGraduationProgressViewModel viewModel =
-      new TrackGraduationProgressViewModel();
+        new TrackGraduationProgressViewModel();
     final TrackGraduationProgressPresenter presenter =
-      new TrackGraduationProgressPresenter(viewModel, programId);
+        new TrackGraduationProgressPresenter(viewModel, programId);
     final TrackGraduationProgressInteractor interactor =
-      new TrackGraduationProgressInteractor(graduationDataAccess, presenter);
+        new TrackGraduationProgressInteractor(graduationDataAccess, presenter);
     final TrackGraduationProgressController controller =
-      new TrackGraduationProgressController(interactor);
+        new TrackGraduationProgressController(interactor);
 
     coursePlanView.setGraduationProgressView(
-      new TrackGraduationProgressView(
-        controller,
-        viewModel,
-        degreeId,
-        programId
-      )
-    );
+        new TrackGraduationProgressView(controller, viewModel, degreeId, programId));
 
     return this;
   }

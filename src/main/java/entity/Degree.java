@@ -9,7 +9,7 @@ import java.util.List;
 public class Degree {
     private final String degreeId;
     private final String name;
-    private final List<Requirement> requirements;
+    private final List<CourseCompletionRequirement> requirements;
 
     /**
      * Creates a degree with the given requirements.
@@ -18,7 +18,7 @@ public class Degree {
      * @param name the name of the degree
      * @param requirements the requirements for completing the degree
      */
-    public Degree(String degreeId, String name, List<Requirement> requirements) {
+    public Degree(String degreeId, String name, List<CourseCompletionRequirement> requirements) {
         this.degreeId = degreeId;
         this.name = name;
         this.requirements = new ArrayList<>(requirements);
@@ -35,7 +35,7 @@ public class Degree {
     }
 
     /** @return a copy of the degree's requirements */
-    public List<Requirement> getRequirements() {
+    public List<CourseCompletionRequirement> getRequirements() {
         return new ArrayList<>(requirements);
     }
 }

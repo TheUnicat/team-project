@@ -54,7 +54,7 @@ public class CourseAPI implements SearchCourseDataAccessInterface {
 
     /**
      * Only code and name are filled in search results.
-     * Stays a record until the calendar's requirement text is turned into entity.Requirement objects.
+     * Stays a record until the calendar's requirement text is turned into entity.CourseCompletionRequirement objects.
      */
     public static final class ProgramInfo {
         private final String code;
