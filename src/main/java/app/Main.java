@@ -14,6 +14,7 @@ public class Main {
                 .addSignupUseCase()
                 .addSearchCourseUseCase()
                 .addAddCourseUseCase()
+                .addUpdateCourseStatusUseCase()
                 .addDeleteCourseUseCase()
                 .addTrackGraduationProgressUseCase()
                 .build();
