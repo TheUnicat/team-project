@@ -4,9 +4,11 @@ import entity.Course;
 import entity.CoursePlan;
 import entity.PlannedCourse;
 import use_case.add_course.AddCourseDataAccessInterface;
+import use_case.export_timetable_pdf.ExportTimetablePdfCoursePlanDataAccessInterface;
 import use_case.search_course.SearchCourseDataAccessInterface;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -17,7 +19,8 @@ import java.util.Optional;
  */
 public class InMemoryCourseDataAccessObject
         implements AddCourseDataAccessInterface,
-        SearchCourseDataAccessInterface {
+        SearchCourseDataAccessInterface,
+        ExportTimetablePdfCoursePlanDataAccessInterface {
 
     private final CoursePlan coursePlan;
     private final Map<String, Course> courses;
@@ -46,6 +49,11 @@ public class InMemoryCourseDataAccessObject
     @Override
     public void save(PlannedCourse plannedCourse) {
         coursePlan.addCourse(plannedCourse);
+    }
+
+    @Override
+    public List<PlannedCourse> getPlannedCourses() {
+        return coursePlan.getPlannedCourses();
     }
 
     public CoursePlan getCoursePlan() {

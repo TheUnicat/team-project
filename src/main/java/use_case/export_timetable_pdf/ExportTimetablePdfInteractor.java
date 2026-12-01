@@ -2,16 +2,31 @@ package use_case.export_timetable_pdf;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.List;
 
-public class ExportTimetablePdfInteractor {
+public class ExportTimetablePdfInteractor implements ExportTimetablePdfInputBoundary {
+    private final ExportTimetablePdfCoursePlanDataAccessInterface coursePlanDataAccess;
     private final TimetablePdfGateway pdfGateway;
+    private final ExportTimetablePdfOutputBoundary presenter;
 
-    public ExportTimetablePdfInteractor(TimetablePdfGateway pdfGateway) {
+    public ExportTimetablePdfInteractor(
+            ExportTimetablePdfCoursePlanDataAccessInterface coursePlanDataAccess,
+            TimetablePdfGateway pdfGateway, ExportTimetablePdfOutputBoundary presenter) {
+        this.coursePlanDataAccess = coursePlanDataAccess;
         this.pdfGateway = pdfGateway;
+        this.presenter = presenter;
     }
 
-    public void execute(Path destination, List<String> plannedCourses) throws IOException {
-        pdfGateway.save(destination, plannedCourses);
+    @Override
+    public void execute(ExportTimetablePdfInputData inputData) {
+        final Path destination;
+        try {
+            destination = pdfGateway.save(inputData.getDestination(), coursePlanDataAccess.getPlannedCourses());
+        }
+        catch (IOException | SecurityException exception) {
+            presenter.prepareFailView();
+            return;
+        }
+
+        presenter.prepareSuccessView(new ExportTimetablePdfOutputData(destination));
     }
 }

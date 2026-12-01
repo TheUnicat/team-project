@@ -1,21 +1,18 @@
 package interface_adapter.course_plan;
 
-import use_case.export_timetable_pdf.ExportTimetablePdfInteractor;
+import use_case.export_timetable_pdf.ExportTimetablePdfInputBoundary;
+import use_case.export_timetable_pdf.ExportTimetablePdfInputData;
 
-import java.io.IOException;
 import java.nio.file.Path;
 
 public class ExportTimetablePdfController {
-    private final ExportTimetablePdfInteractor interactor;
-    private final CoursePlanViewModel viewModel;
+    private final ExportTimetablePdfInputBoundary interactor;
 
-    public ExportTimetablePdfController(
-            ExportTimetablePdfInteractor interactor, CoursePlanViewModel viewModel) {
+    public ExportTimetablePdfController(ExportTimetablePdfInputBoundary interactor) {
         this.interactor = interactor;
-        this.viewModel = viewModel;
     }
 
-    public void execute(Path destination) throws IOException {
-        interactor.execute(destination, viewModel.getState().getPlannedCourses());
+    public void execute(Path destination) {
+        interactor.execute(new ExportTimetablePdfInputData(destination));
     }
 }

@@ -2,9 +2,11 @@ package app;
 
 import data_access.InMemoryCourseDataAccessObject;
 import data_access.InMemoryUserDataAccessObject;
+import data_access.TimetablePdfFileWriter;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.course_plan.CoursePlanViewModel;
 import interface_adapter.course_plan.ExportTimetablePdfController;
+import interface_adapter.course_plan.ExportTimetablePdfPresenter;
 import interface_adapter.course_plan.add_course.AddCourseController;
 import interface_adapter.course_plan.add_course.AddCoursePresenter;
 import interface_adapter.course_plan.search_course.SearchCourseController;
@@ -17,7 +19,6 @@ import interface_adapter.signup.SignupPresenter;
 import interface_adapter.signup.SignupViewModel;
 import use_case.add_course.AddCourseInteractor;
 import use_case.export_timetable_pdf.ExportTimetablePdfInteractor;
-import use_case.export_timetable_pdf.TimetablePdfFileWriter;
 import use_case.login.LoginInteractor;
 import use_case.search_course.SearchCourseInteractor;
 import use_case.signup.SignupInteractor;
@@ -68,10 +69,12 @@ public class AppBuilder {
 
     public AppBuilder addCoursePlanView() {
         coursePlanViewModel = new CoursePlanViewModel();
+        final ExportTimetablePdfPresenter exportPresenter =
+                new ExportTimetablePdfPresenter(coursePlanViewModel);
         final ExportTimetablePdfInteractor exportInteractor =
-                new ExportTimetablePdfInteractor(new TimetablePdfFileWriter());
+                new ExportTimetablePdfInteractor(dataAccess, new TimetablePdfFileWriter(), exportPresenter);
         final ExportTimetablePdfController exportController =
-                new ExportTimetablePdfController(exportInteractor, coursePlanViewModel);
+                new ExportTimetablePdfController(exportInteractor);
         coursePlanView =
                 new CoursePlanView(coursePlanViewModel, exportController);
 

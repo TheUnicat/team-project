@@ -12,7 +12,6 @@ import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
 import java.io.File;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
@@ -161,14 +160,7 @@ public class CoursePlanView extends JPanel
             return;
         }
 
-        try {
-            exportController.execute(destination);
-            JOptionPane.showMessageDialog(this, "Timetable saved to " + destination.toAbsolutePath());
-        }
-        catch (IOException | SecurityException exception) {
-            JOptionPane.showMessageDialog(this, "Could not save the timetable PDF. Choose another location or try again.",
-                    "PDF Export Failed", JOptionPane.ERROR_MESSAGE);
-        }
+        exportController.execute(destination);
     }
 
     @Override

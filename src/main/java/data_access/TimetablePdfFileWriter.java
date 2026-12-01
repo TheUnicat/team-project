@@ -1,4 +1,7 @@
-package use_case.export_timetable_pdf;
+package data_access;
+
+import entity.PlannedCourse;
+import use_case.export_timetable_pdf.TimetablePdfGateway;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -15,7 +18,7 @@ public class TimetablePdfFileWriter implements TimetablePdfGateway {
     private static final int COURSES_PER_PAGE = 40;
 
     @Override
-    public void save(Path destination, List<String> plannedCourses) throws IOException {
+    public Path save(Path destination, List<PlannedCourse> plannedCourses) throws IOException {
         final byte[] document = createPdf(plannedCourses);
         final Path target = destination.toAbsolutePath();
         final Path temporary = Files.createTempFile(target.getParent(), ".timetable-", ".pdf");
@@ -26,9 +29,10 @@ public class TimetablePdfFileWriter implements TimetablePdfGateway {
         finally {
             Files.deleteIfExists(temporary);
         }
+        return target;
     }
 
-    private byte[] createPdf(List<String> courses) {
+    private byte[] createPdf(List<PlannedCourse> courses) {
         final ByteArrayOutputStream pdf = new ByteArrayOutputStream();
         final List<Integer> offsets = new ArrayList<>();
         final int pageCount = Math.max(1, (courses.size() + COURSES_PER_PAGE - 1) / COURSES_PER_PAGE);
@@ -54,7 +58,11 @@ public class TimetablePdfFileWriter implements TimetablePdfGateway {
 
             final int firstCourse = page * COURSES_PER_PAGE;
             final int end = Math.min(firstCourse + COURSES_PER_PAGE, courses.size());
-            final String content = pageContent(courses.subList(firstCourse, end));
+            final List<String> rows = new ArrayList<>();
+            for (PlannedCourse course : courses.subList(firstCourse, end)) {
+                rows.add(course.getCourseId() + " | Year " + course.getStudyYear() + " | " + course.getSession());
+            }
+            final String content = pageContent(rows);
             writeObject(pdf, offsets, "<< /Length " + content.getBytes(PDF_TEXT_ENCODING).length
                     + " >>\nstream\n" + content + "endstream");
         }
