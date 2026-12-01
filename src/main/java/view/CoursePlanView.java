@@ -134,7 +134,7 @@ public class CoursePlanView extends JPanel
 
         final JButton exportButton = new JButton("Export as PDF");
         exportButton.addActionListener(event -> exportTimetable());
-        final JPanel planActions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        planPanel.add(planActions, BorderLayout.SOUTH);
         planActions.add(exportButton);
         planPanel.add(planActions, BorderLayout.SOUTH);
 
@@ -189,17 +189,12 @@ public class CoursePlanView extends JPanel
 
         exportController.execute(destination);
     }
-
-    /** Uses the selected row's position in the plan's display order. */
-    private void deleteSelectedCourse() {
-        deleteCourseController.execute(planList.getSelectedIndex());
-        
-    }
     
     private void updateSelectedCourseStatus() {
         final CoursePlanRow selected = planList.getSelectedValue();
         if (selected != null && updateCourseStatusController != null) {
             updateCourseStatusController.execute(planList.getSelectedIndex(), nextStatus(selected));
+        }
     }
 
     private void refreshPlanActionButtons() {
