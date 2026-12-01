@@ -2,7 +2,6 @@ package app;
 
 import data_access.CourseAPI;
 import data_access.InMemoryCourseDataAccessObject;
-import data_access.InMemoryUserDataAccessObject;
 import data_access.TimetablePdfFileWriter;
 import data_access.InMemoryGraduationProgressDataAccessObject;
 import data_access.ProgramRequirementsLoader;
