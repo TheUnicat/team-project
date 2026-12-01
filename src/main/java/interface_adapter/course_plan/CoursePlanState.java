@@ -1,22 +1,31 @@
 package interface_adapter.course_plan;
 
+import entity.CourseStatus;
+
 import java.util.ArrayList;
 import java.util.List;
 
 public class CoursePlanState {
-    private final List<String> plannedCourses =
+    private final List<CoursePlanRow> plannedCourses =
             new ArrayList<>();
 
     private String successMessage = "";
     private String errorMessage = "";
     private String selectedCourseId = "";
 
-    public List<String> getPlannedCourses() {
+    public List<CoursePlanRow> getPlannedCourses() {
         return new ArrayList<>(plannedCourses);
     }
 
-    public void addPlannedCourse(String course) {
+    public void addPlannedCourse(CoursePlanRow course) {
         plannedCourses.add(course);
+    }
+
+    /** Updates one display row at the same position as its entry in the plan. */
+    public CoursePlanRow updateCourseStatus(int courseIndex, CourseStatus status) {
+        final CoursePlanRow updated = plannedCourses.get(courseIndex).withStatus(status);
+        plannedCourses.set(courseIndex, updated);
+        return updated;
     }
 
     /**

@@ -38,9 +38,10 @@ public class AddCourseInteractor
 
         final AddCourseOutputData outputData =
                 new AddCourseOutputData(
-                        inputData.getCourseId(),
-                        inputData.getStudyYear(),
-                        inputData.getSession());
+                        plannedCourse.getCourseId(),
+                        plannedCourse.getStudyYear(),
+                        plannedCourse.getSession(),
+                        plannedCourse.getStatus());
 
         presenter.prepareSuccessView(outputData);
     }
