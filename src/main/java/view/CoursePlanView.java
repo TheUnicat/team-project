@@ -5,6 +5,7 @@ import interface_adapter.course_plan.CoursePlanState;
 import interface_adapter.course_plan.CoursePlanViewModel;
 import interface_adapter.course_plan.CoursePlanViewModelListener;
 import interface_adapter.course_plan.add_course.AddCourseController;
+import interface_adapter.course_plan.delete_course.DeleteCourseController;
 import interface_adapter.course_plan.search_course.SearchCourseController;
 
 import javax.swing.*;
@@ -21,6 +22,7 @@ public class CoursePlanView extends JPanel
 
     private final CoursePlanViewModel viewModel;
     private AddCourseController addCourseController;
+    private DeleteCourseController deleteCourseController;
     private SearchCourseController searchCourseController;
 
     private final JTextField courseIdField =
@@ -43,6 +45,9 @@ public class CoursePlanView extends JPanel
     private final JButton addButton =
             new JButton("Add Course");
 
+    private final JButton deleteButton =
+            new JButton("Delete Selected Course");
+
     private final DefaultListModel<String> planListModel =
             new DefaultListModel<>();
 
@@ -60,6 +65,9 @@ public class CoursePlanView extends JPanel
         buildLayout();
 
         addButton.setEnabled(false);
+        deleteButton.setEnabled(false);
+        planList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        planList.addListSelectionListener(event -> updateDeleteButton());
 
         searchButton.addActionListener(
                 event -> search());
@@ -67,6 +75,8 @@ public class CoursePlanView extends JPanel
                 event -> search());
         addButton.addActionListener(
                 event -> submit());
+        deleteButton.addActionListener(
+                event -> deleteSelectedCourse());
     }
 
     private void buildLayout() {
@@ -102,6 +112,7 @@ public class CoursePlanView extends JPanel
         planPanel.add(
                 new JScrollPane(planList),
                 BorderLayout.CENTER);
+        planPanel.add(deleteButton, BorderLayout.SOUTH);
 
         add(controls, BorderLayout.NORTH);
         add(planPanel, BorderLayout.CENTER);
@@ -130,6 +141,15 @@ public class CoursePlanView extends JPanel
     private void search() {
         searchCourseController.execute(
                 courseIdField.getText());
+    }
+
+    /** Uses the selected row's position in the plan's display order. */
+    private void deleteSelectedCourse() {
+        deleteCourseController.execute(planList.getSelectedIndex());
+    }
+
+    private void updateDeleteButton() {
+        deleteButton.setEnabled(deleteCourseController != null && !planList.isSelectionEmpty());
     }
 
     /**
@@ -189,5 +209,10 @@ public class CoursePlanView extends JPanel
     public void setSearchCourseController(
             SearchCourseController searchCourseController) {
         this.searchCourseController = searchCourseController;
+    }
+
+    public void setDeleteCourseController(DeleteCourseController deleteCourseController) {
+        this.deleteCourseController = deleteCourseController;
+        updateDeleteButton();
     }
 }
