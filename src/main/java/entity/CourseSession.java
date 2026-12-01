@@ -1,5 +1,8 @@
 package entity;
 
+/**
+ * The session options for a planned course, including full-year and full-summer sessions.
+ */
 public enum CourseSession {
     FALL("Fall"),
     WINTER("Winter"),

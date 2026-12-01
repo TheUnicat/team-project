@@ -1,0 +1,301 @@
+{
+  "calendarYear": "2026-27",
+  "programs": [
+    {
+      "programId": "ASMAJ1689",
+      "name": "Computer Science Major",
+      "type": "MAJOR",
+      "sourceUrl": "https://artsci.calendar.utoronto.ca/program/asmaj1689",
+      "nominalCredits": 8,
+      "requirements": {
+        "firstYear": {
+          "nominalCredits": 2.5,
+          "computerScience": {
+            "type": "anyOf",
+            "options": [
+              {
+                "allOf": [
+                  "CSC108H1",
+                  "CSC148H1",
+                  {
+                    "type": "anyOf",
+                    "options": [
+                      "CSC165H1",
+                      "CSC240H1"
+                    ]
+                  }
+                ]
+              },
+              {
+                "allOf": [
+                  "CSC110Y1",
+                  "CSC111H1"
+                ]
+              }
+            ]
+          },
+          "mathematics": {
+            "type": "anyOf",
+            "options": [
+              {
+                "allOf": [
+                  {
+                    "type": "anyOf",
+                    "options": [
+                      "MAT148H1",
+                      "MAT158H1",
+                      "MAT130H1",
+                      "MAT135H1"
+                    ]
+                  },
+                  {
+                    "type": "anyOf",
+                    "options": [
+                      "MAT149H1",
+                      "MAT159H1",
+                      "MAT136H1"
+                    ]
+                  }
+                ]
+              },
+              "MAT137Y1",
+              "MAT157Y1"
+            ]
+          }
+        },
+        "secondYear": {
+          "credits": 2.5,
+          "allOf": [
+            "CSC207H1",
+            {
+              "type": "anyOf",
+              "options": [
+                "CSC236H1",
+                "CSC240H1"
+              ]
+            },
+            "CSC258H1",
+            {
+              "type": "anyOf",
+              "options": [
+                "CSC263H1",
+                "CSC265H1"
+              ]
+            },
+            {
+              "type": "anyOf",
+              "options": [
+                "STA247H1",
+                "STA237H1",
+                "STA255H1",
+                "STA257H1"
+              ]
+            }
+          ]
+        },
+        "laterYears": {
+          "credits": 3,
+          "groups": {
+            "A": {
+              "courses": [
+                "CSC209H1"
+              ],
+              "courseLevels": {
+                "subject": "CSC",
+                "levels": [
+                  300,
+                  400
+                ]
+              },
+              "excludeGroup": "B"
+            },
+            "B": {
+              "courses": [
+                "CSC299H1",
+                "CSC299Y1",
+                "CSC394H1",
+                "CSC395H1",
+                "CSC396Y0",
+                "CSC398H0",
+                "CSC398Y0",
+                "CSC399H1",
+                "CSC399Y1",
+                "CSC490H1",
+                "CSC491H1",
+                "CSC494H1",
+                "CSC494Y1",
+                "CSC495H1"
+              ]
+            },
+            "C": {
+              "courses": [
+                "BCB330Y1",
+                "BCB410H1",
+                "BCB420H1",
+                "BCB430Y1",
+                "ECE419H1",
+                "ECE454H1"
+              ],
+              "alternatives": [
+                {
+                  "type": "anyOf",
+                  "options": [
+                    "MAT223H1",
+                    "MAT240H1"
+                  ]
+                },
+                {
+                  "type": "anyOf",
+                  "options": [
+                    {
+                      "allOf": [
+                        "MAT235H1",
+                        "MAT236H1"
+                      ]
+                    },
+                    "MAT235Y1",
+                    "MAT237Y1",
+                    "MAT257Y1"
+                  ]
+                },
+                {
+                  "type": "anyOf",
+                  "options": [
+                    "STA248H1",
+                    "STA238H1",
+                    "STA261H1"
+                  ]
+                }
+              ],
+              "courseLevels": [
+                {
+                  "subject": "MAT",
+                  "levels": [
+                    300,
+                    400
+                  ],
+                  "exclude": [
+                    "MAT329Y1",
+                    "MAT390H1",
+                    "MAT391H1"
+                  ]
+                },
+                {
+                  "subject": "STA",
+                  "levels": [
+                    300,
+                    400
+                  ]
+                }
+              ]
+            }
+          },
+          "creditConstraints": [
+            {
+              "groups": [
+                "A",
+                "B"
+              ],
+              "levels": [
+                300,
+                400
+              ],
+              "minCredits": 2
+            },
+            {
+              "groups": [
+                "A",
+                "B"
+              ],
+              "subject": "CSC",
+              "levels": [
+                400
+              ],
+              "minCredits": 0.5
+            },
+            {
+              "groups": [
+                "A"
+              ],
+              "levels": [
+                300,
+                400
+              ],
+              "minCredits": 1
+            },
+            {
+              "groups": [
+                "B"
+              ],
+              "maxCredits": 1.5
+            },
+            {
+              "groups": [
+                "B"
+              ],
+              "levels": [
+                400
+              ],
+              "maxCredits": 1
+            },
+            {
+              "courses": [
+                "CSC311H1",
+                "STA314H1"
+              ],
+              "maxCredits": 0.5
+            },
+            {
+              "courses": [
+                "CSC412H1",
+                "STA414H1"
+              ],
+              "maxCredits": 0.5
+            },
+            {
+              "courses": [
+                "CSC438H1",
+                "MAT309H1"
+              ],
+              "maxCredits": 0.5
+            }
+          ],
+          "integrativeActivity": {
+            "oneOfSelectedCourses": [
+              "CSC301H1",
+              "CSC302H1",
+              "CSC316H1",
+              "CSC318H1",
+              "CSC394H1",
+              "CSC395H1",
+              "CSC396Y0",
+              "CSC404H1",
+              "CSC413H1",
+              "CSC417H1",
+              "CSC419H1",
+              "CSC428H1",
+              "CSC454H1",
+              "CSC485H1",
+              "CSC490H1",
+              "CSC491H1",
+              "CSC494H1",
+              "CSC495H1",
+              "CSC494Y1"
+            ],
+            "alternative": "Completion of the ASIP stream"
+          }
+        }
+      },
+      "manualReview": [
+        "Students with sufficient object-oriented programming background may omit CSC108H1 without replacing its credits.",
+        "Taking CSC240H1 without CSC165H1 can reduce the required credits by 0.5 without replacement. See the Calendar notes.",
+        "Additional Engineering courses may count in Group C with departmental approval.",
+        "Transfer credits other than U of T exchange credits are capped at 1.0 credit at the 300/400 level and cannot count toward the integrative activity or 0.5-credit 400-level CSC requirement."
+      ],
+      "incompatiblePrograms": [
+        "ASSPE1689",
+        "ASMIN1689"
+      ]
+    }
+  ]
+}

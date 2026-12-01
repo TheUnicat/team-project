@@ -4,12 +4,21 @@ import entity.Course;
 
 import java.util.Optional;
 
+/**
+ * Searches the course catalog by course ID and reports the result.
+ */
 public class SearchCourseInteractor
         implements SearchCourseInputBoundary {
 
     private final SearchCourseDataAccessInterface dataAccess;
     private final SearchCourseOutputBoundary presenter;
 
+    /**
+     * Creates the course search use case.
+     *
+     * @param dataAccess the course catalog
+     * @param presenter the output boundary for the result
+     */
     public SearchCourseInteractor(
             SearchCourseDataAccessInterface dataAccess,
             SearchCourseOutputBoundary presenter) {
@@ -17,6 +26,7 @@ public class SearchCourseInteractor
         this.presenter = presenter;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void execute(SearchCourseInputData inputData) {
         final String courseId = inputData.getCourseId()

@@ -6,6 +6,7 @@ import interface_adapter.course_plan.CoursePlanViewModel;
 import interface_adapter.course_plan.CoursePlanViewModelListener;
 import interface_adapter.course_plan.ExportTimetablePdfController;
 import interface_adapter.course_plan.add_course.AddCourseController;
+import interface_adapter.course_plan.delete_course.DeleteCourseController;
 import interface_adapter.course_plan.search_course.SearchCourseController;
 
 import javax.swing.*;
@@ -16,6 +17,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 
+/**
+ * Displays course search results and the student's planned courses.
+ */
 public class CoursePlanView extends JPanel
         implements CoursePlanViewModelListener {
 
@@ -25,6 +29,7 @@ public class CoursePlanView extends JPanel
     private final CoursePlanViewModel viewModel;
     private final ExportTimetablePdfController exportController;
     private AddCourseController addCourseController;
+    private DeleteCourseController deleteCourseController;
     private SearchCourseController searchCourseController;
 
     private final JTextField courseIdField =
@@ -47,6 +52,9 @@ public class CoursePlanView extends JPanel
     private final JButton addButton =
             new JButton("Add Course");
 
+    private final JButton deleteButton =
+            new JButton("Delete Selected Course");
+
     private final DefaultListModel<String> planListModel =
             new DefaultListModel<>();
 
@@ -65,6 +73,9 @@ public class CoursePlanView extends JPanel
         buildLayout();
 
         addButton.setEnabled(false);
+        deleteButton.setEnabled(false);
+        planList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        planList.addListSelectionListener(event -> updateDeleteButton());
 
         searchButton.addActionListener(
                 event -> search());
@@ -72,6 +83,8 @@ public class CoursePlanView extends JPanel
                 event -> search());
         addButton.addActionListener(
                 event -> submit());
+        deleteButton.addActionListener(
+                event -> deleteSelectedCourse());
     }
 
     private void buildLayout() {
@@ -107,6 +120,7 @@ public class CoursePlanView extends JPanel
         planPanel.add(
                 new JScrollPane(planList),
                 BorderLayout.CENTER);
+        planPanel.add(deleteButton, BorderLayout.SOUTH);
 
         final JButton exportButton = new JButton("Export as PDF");
         exportButton.addActionListener(event -> exportTimetable());
@@ -119,6 +133,9 @@ public class CoursePlanView extends JPanel
         add(statusLabel, BorderLayout.SOUTH);
     }
 
+    /**
+     * Submits the course from the latest successful search with the selected year and session.
+     */
     private void submit() {
         final String courseId =
                 viewModel.getState().getSelectedCourseId();
@@ -163,6 +180,18 @@ public class CoursePlanView extends JPanel
         exportController.execute(destination);
     }
 
+    /** Uses the selected row's position in the plan's display order. */
+    private void deleteSelectedCourse() {
+        deleteCourseController.execute(planList.getSelectedIndex());
+    }
+
+    private void updateDeleteButton() {
+        deleteButton.setEnabled(deleteCourseController != null && !planList.isSelectionEmpty());
+    }
+
+    /**
+     * Refreshes the plan list, selected course, and status message from the view model.
+     */
     @Override
     public void stateChanged() {
         final CoursePlanState state =
@@ -205,9 +234,22 @@ public class CoursePlanView extends JPanel
             AddCourseController addCourseController) {
         this.addCourseController = addCourseController;
     }
+    /**
+     * Adds the graduation progress view beside the course plan.
+     *
+     * @param progressView the graduation progress view to display
+     */
+    public void setGraduationProgressView(TrackGraduationProgressView progressView) {
+        add(progressView, BorderLayout.EAST);
+    }
 
     public void setSearchCourseController(
             SearchCourseController searchCourseController) {
         this.searchCourseController = searchCourseController;
+    }
+
+    public void setDeleteCourseController(DeleteCourseController deleteCourseController) {
+        this.deleteCourseController = deleteCourseController;
+        updateDeleteButton();
     }
 }
