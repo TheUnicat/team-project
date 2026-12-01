@@ -127,14 +127,12 @@ public class CoursePlanView extends JPanel
         planPanel.add(
                 new JScrollPane(planList),
                 BorderLayout.CENTER);
-        final JPanel planActions = new JPanel(new FlowLayout(FlowLayout.LEADING));
+        final JPanel planActions = new JPanel(new GridLayout(0, 1, 0, 5));
         planActions.add(updateStatusButton);
         planActions.add(deleteButton);
-        planPanel.add(planActions, BorderLayout.SOUTH);
 
         final JButton exportButton = new JButton("Export as PDF");
         exportButton.addActionListener(event -> exportTimetable());
-        planPanel.add(planActions, BorderLayout.SOUTH);
         planActions.add(exportButton);
         planPanel.add(planActions, BorderLayout.SOUTH);
 
