@@ -4,5 +4,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 
 public interface TimetablePdfGateway {
-    Path save(Path destination, TimetablePdfData timetable) throws IOException;
+    byte[] render(TimetablePdfData timetable);
+
+    Path save(Path destination, byte[] document) throws IOException;
 }

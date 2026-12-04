@@ -5,8 +5,15 @@ import java.nio.file.Path;
 public final class ExportTimetablePdfInputData {
     private final Path destination;
 
-    public ExportTimetablePdfInputData(Path destination) {
+    private final byte[] document;
+
+    public ExportTimetablePdfInputData(Path destination, byte[] document) {
         this.destination = destination;
+        this.document = document.clone();
+    }
+
+    public byte[] getDocument() {
+        return document.clone();
     }
 
     public Path getDestination() {

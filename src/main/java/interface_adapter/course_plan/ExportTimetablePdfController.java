@@ -12,7 +12,11 @@ public class ExportTimetablePdfController {
         this.interactor = interactor;
     }
 
-    public void execute(Path destination) {
-        interactor.execute(new ExportTimetablePdfInputData(destination));
+    public byte[] preparePreview() {
+        return interactor.preparePreview();
+    }
+
+    public void execute(Path destination, byte[] document) {
+        interactor.execute(new ExportTimetablePdfInputData(destination, document));
     }
 }
