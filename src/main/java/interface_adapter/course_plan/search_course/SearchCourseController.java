@@ -19,7 +19,7 @@ public class SearchCourseController {
     /**
      * Submits a course lookup.
      *
-     * @param courseId the course ID
+     * @param courseId a full course code or a code prefix
      */
     public void execute(String courseId) {
         interactor.execute(
