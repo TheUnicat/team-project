@@ -76,6 +76,10 @@ public class TrackGraduationProgressView extends JPanel {
     private static void renderRows(JTextPane pane, List<String> rows) {
         pane.setText(rows.isEmpty() ? "Not checked" : String.join("\n", rows));
         StyledDocument document = pane.getStyledDocument();
+        SimpleAttributeSet regular = new SimpleAttributeSet();
+        StyleConstants.setBold(regular, false);
+        document.setCharacterAttributes(0, document.getLength(), regular, false);
+
         SimpleAttributeSet bold = new SimpleAttributeSet();
         StyleConstants.setBold(bold, true);
 
