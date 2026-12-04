@@ -18,4 +18,11 @@ public interface AddCourseDataAccessInterface {
    * @return the user's saved entries in plan order, empty if they have none
    */
   List<PlannedCourse> loadCoursePlan(String username);
+
+  /**
+   * Returns the entries already in the current plan, used to reject repeats.
+   *
+   * @return a copy of the planned entries in plan order
+   */
+  List<PlannedCourse> getPlannedCourses();
 }

@@ -1,11 +1,15 @@
 package use_case.add_course;
 
+import entity.CourseSession;
 import entity.PlannedCourse;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Adds a course to the plan for the selected study year and session.
+ * Rejects a missing course or session, a session that does not match the course's
+ * length, and the same course planned twice in the same year and session.
+ * The same course in a different term is allowed, so a student can plan a retake.
  */
 public class AddCourseInteractor implements AddCourseInputBoundary {
 
@@ -29,10 +33,53 @@ public class AddCourseInteractor implements AddCourseInputBoundary {
   /** {@inheritDoc} */
   @Override
   public void execute(AddCourseInputData inputData) {
+    final String courseId = inputData.getCourseId() == null
+      ? ""
+      : inputData.getCourseId().trim().toUpperCase();
+    final int studyYear = inputData.getStudyYear();
+    final CourseSession session = inputData.getSession();
+
+    if (courseId.isEmpty()) {
+      presenter.prepareFailView("Search for a course before adding it.");
+      return;
+    }
+    if (session == null) {
+      presenter.prepareFailView("Choose a session for " + courseId + ".");
+      return;
+    }
+
+    final Boolean fullYear = isFullYearCode(courseId);
+    if (Boolean.TRUE.equals(fullYear) && !session.isFullLength()) {
+      presenter.prepareFailView(
+        courseId + " is a full-year course. Choose "
+          + CourseSession.FALL_WINTER + " or " + CourseSession.SUMMER_FULL + "."
+      );
+      return;
+    }
+    if (Boolean.FALSE.equals(fullYear) && session.isFullLength()) {
+      presenter.prepareFailView(
+        courseId + " is a half-year course. Choose a single term, not " + session + "."
+      );
+      return;
+    }
+
+    for (PlannedCourse existing : dataAccess.getPlannedCourses()) {
+      if (
+        existing.getCourseId().equals(courseId)
+          && existing.getStudyYear() == studyYear
+          && existing.getSession() == session
+      ) {
+        presenter.prepareFailView(
+          courseId + " is already planned for Year " + studyYear + ", " + session + "."
+        );
+        return;
+      }
+    }
+
     final PlannedCourse plannedCourse = new PlannedCourse(
-      inputData.getCourseId(),
-      inputData.getStudyYear(),
-      inputData.getSession()
+      courseId,
+      studyYear,
+      session
     );
 
     dataAccess.save(plannedCourse);
@@ -66,5 +113,26 @@ public class AddCourseInteractor implements AddCourseInputBoundary {
       );
     }
     presenter.preparePlanLoadedView(courses);
+  }
+
+  /**
+   * Reads the course length from a UofT code: the 7th character is H for a half-year
+   * course (CSC148H1) and Y for a full-year course (MAT137Y1).
+   *
+   * @param courseId the course code
+   * @return true for full-year, false for half-year, null if the code has another format
+   */
+  private static Boolean isFullYearCode(String courseId) {
+    if (courseId.length() < 7) {
+      return null;
+    }
+    final char length = courseId.charAt(6);
+    if (length == 'Y') {
+      return true;
+    }
+    if (length == 'H') {
+      return false;
+    }
+    return null;
   }
 }
