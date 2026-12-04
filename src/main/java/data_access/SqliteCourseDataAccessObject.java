@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Optional;
 import use_case.add_course.AddCourseDataAccessInterface;
 import use_case.delete_course.DeleteCourseDataAccessInterface;
+import use_case.export_timetable_pdf.ExportTimetablePdfCoursePlanDataAccessInterface;
 import use_case.update_course_status.UpdateCourseStatusDataAccessInterface;
 
 /**
@@ -26,6 +27,7 @@ import use_case.update_course_status.UpdateCourseStatusDataAccessInterface;
 public class SqliteCourseDataAccessObject
   implements
     AddCourseDataAccessInterface,
+    ExportTimetablePdfCoursePlanDataAccessInterface,
     DeleteCourseDataAccessInterface,
     UpdateCourseStatusDataAccessInterface
 {
@@ -131,6 +133,12 @@ public class SqliteCourseDataAccessObject
       persist();
     }
     return removed;
+  }
+
+  /** Returns the logged-in user's entries in plan order. {@inheritDoc} */
+  @Override
+  public List<PlannedCourse> getPlannedCourses() {
+    return coursePlan.getPlannedCourses();
   }
 
   /**

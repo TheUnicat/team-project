@@ -6,11 +6,13 @@ import entity.PlannedCourse;
 import entity.Degree;
 import entity.Program;
 import use_case.track_graduation_progress.TrackGraduationProgressDataAccessInterface;
+import entity.Course;
 
 import java.util.Map;
 import java.util.Optional;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * Reads course statuses for graduation progress from the shared course plan.
@@ -21,16 +23,28 @@ public class InMemoryGraduationProgressDataAccessObject
     private final Map<String, Degree> degreesById;
     private final Map<String, Program> programsById;
     private final Set<String> completedCourseIds;
+    private final Function<String, Optional<Course>> courseLookup;
 
     public InMemoryGraduationProgressDataAccessObject(
             CoursePlan coursePlan,
             Map<String, Degree> degreesById,
             Map<String, Program> programsById,
             Set<String> completedCourseIds) {
+        this(coursePlan, degreesById, programsById, completedCourseIds,
+                courseId -> Optional.empty());
+    }
+
+    public InMemoryGraduationProgressDataAccessObject(
+            CoursePlan coursePlan,
+            Map<String, Degree> degreesById,
+            Map<String, Program> programsById,
+            Set<String> completedCourseIds,
+            Function<String, Optional<Course>> courseLookup) {
         this.coursePlan = coursePlan;
         this.degreesById = Map.copyOf(degreesById);
         this.programsById = Map.copyOf(programsById);
         this.completedCourseIds = Set.copyOf(completedCourseIds);
+        this.courseLookup = courseLookup;
     }
     /**
      * Collects only the course IDs still marked planned.
@@ -57,6 +71,11 @@ public class InMemoryGraduationProgressDataAccessObject
         Set<String> courseIds = getCourseIdsWithStatus(CourseStatus.COMPLETED);
         courseIds.addAll(completedCourseIds);
         return courseIds;
+    }
+
+    @Override
+    public Optional<Course> findCourseById(String courseId) {
+        return courseLookup.apply(courseId);
     }
 
     private Set<String> getCourseIdsWithStatus(CourseStatus status) {

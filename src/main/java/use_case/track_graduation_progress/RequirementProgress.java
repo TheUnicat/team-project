@@ -1,38 +1,38 @@
 package use_case.track_graduation_progress;
 
+import entity.CourseCompletionRequirement;
+
 import java.util.List;
 
 /**
- * The evaluation result for one requirement, which may have several course options.
+ * The evaluation result for one requirement.
  */
 public class RequirementProgress {
     public enum Status {
         SATISFIED,
         EXPECTED,
-        MISSING
+        MISSING,
+        NEEDS_REVIEW
     }
 
-    private final List<String> courseOptions;
+    private final CourseCompletionRequirement requirement;
     private final Status status;
 
-    public RequirementProgress(String courseId, Status status) {
-        this(List.of(courseId), status);
-    }
-
-    public RequirementProgress(List<String> courseOptions, Status status) {
-        this.courseOptions = List.copyOf(courseOptions);
+    public RequirementProgress(CourseCompletionRequirement requirement, Status status) {
+        this.requirement = requirement;
         this.status = status;
     }
 
+    public CourseCompletionRequirement getRequirement() {
+        return requirement;
+    }
+
     public List<String> getCourseOptions() {
-        return courseOptions;
+        return requirement.getCourseOptions();
     }
 
     public String getCourseId() {
-        if (courseOptions.size() != 1) {
-            throw new IllegalStateException("This result does not represent a single course");
-        }
-        return courseOptions.get(0);
+        return requirement.getCourseId();
     }
 
     public Status getStatus() {

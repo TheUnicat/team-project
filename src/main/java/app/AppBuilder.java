@@ -5,11 +5,15 @@ import data_access.InMemoryGraduationProgressDataAccessObject;
 import data_access.ProgramRequirementsLoader;
 import data_access.SqliteCourseDataAccessObject;
 import data_access.SqliteUserDataAccessObject;
+import data_access.TimetablePdfFileWriter;
+import entity.CourseCompletionRequirement;
+import entity.LaterYearRequirements;
 import entity.Program;
 import entity.ProgramType;
-import entity.Requirement;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.course_plan.CoursePlanViewModel;
+import interface_adapter.course_plan.ExportTimetablePdfController;
+import interface_adapter.course_plan.ExportTimetablePdfPresenter;
 import interface_adapter.course_plan.add_course.AddCourseController;
 import interface_adapter.course_plan.add_course.AddCoursePresenter;
 import interface_adapter.course_plan.delete_course.DeleteCourseController;
@@ -29,14 +33,17 @@ import interface_adapter.track_graduation_progress.TrackGraduationProgressPresen
 import interface_adapter.track_graduation_progress.TrackGraduationProgressViewModel;
 import java.awt.CardLayout;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.WindowConstants;
 import use_case.add_course.AddCourseInteractor;
 import use_case.delete_course.DeleteCourseInteractor;
+import use_case.export_timetable_pdf.ExportTimetablePdfInteractor;
 import use_case.login.LoginInteractor;
 import use_case.search_course.SearchCourseInteractor;
 import use_case.signup.SignupInteractor;
@@ -91,10 +98,19 @@ public class AppBuilder {
 
   public AppBuilder addCoursePlanView() {
     coursePlanViewModel = new CoursePlanViewModel();
-    coursePlanView = new CoursePlanView(coursePlanViewModel);
+    final ExportTimetablePdfPresenter exportPresenter =
+      new ExportTimetablePdfPresenter(coursePlanViewModel);
+    final ExportTimetablePdfInteractor exportInteractor =
+      new ExportTimetablePdfInteractor(
+        dataAccess,
+        new TimetablePdfFileWriter(),
+        exportPresenter
+      );
+    final ExportTimetablePdfController exportController =
+      new ExportTimetablePdfController(exportInteractor);
+    coursePlanView = new CoursePlanView(coursePlanViewModel, exportController);
 
     rootPanel.add(coursePlanView, CoursePlanViewModel.VIEW_NAME);
-
     return this;
   }
 
@@ -243,11 +259,14 @@ public class AppBuilder {
     final String degreeId = "HBSC";
     final String programId = "ASMAJ1689";
 
-    final List<Requirement> requirements;
+    final ProgramRequirementsLoader loader = new ProgramRequirementsLoader();
+    final List<CourseCompletionRequirement> firstYearRequirements;
+    final List<CourseCompletionRequirement> requirements;
+    final LaterYearRequirements laterYearRequirements;
     try {
-      requirements = new ProgramRequirementsLoader().loadSecondYearRequirements(
-        programId
-      );
+      firstYearRequirements = loader.loadFirstYearRequirements(programId);
+      requirements = loader.loadSecondYearRequirements(programId);
+      laterYearRequirements = loader.loadLaterYearRequirements(programId);
     } catch (IOException e) {
       throw new IllegalStateException(
         "Could not load graduation requirements",
@@ -259,15 +278,25 @@ public class AppBuilder {
       programId,
       "Computer Science Major",
       ProgramType.MAJOR,
-      requirements
+      firstYearRequirements,
+      requirements,
+      laterYearRequirements
     );
 
+    final CourseAPI courseCatalog = new CourseAPI();
     final InMemoryGraduationProgressDataAccessObject graduationDataAccess =
       new InMemoryGraduationProgressDataAccessObject(
         dataAccess.getCoursePlan(),
         Map.of(),
         Map.of(programId, program),
-        Set.of()
+        Set.of(),
+        courseId -> {
+          try {
+            return courseCatalog.findCourseById(courseId);
+          } catch (UncheckedIOException e) {
+            return Optional.empty();
+          }
+        }
       );
 
     final TrackGraduationProgressViewModel viewModel =

@@ -7,11 +7,13 @@ import java.util.List;
 import java.util.Optional;
 import use_case.add_course.AddCourseDataAccessInterface;
 import use_case.delete_course.DeleteCourseDataAccessInterface;
+import use_case.export_timetable_pdf.ExportTimetablePdfCoursePlanDataAccessInterface;
 import use_case.update_course_status.UpdateCourseStatusDataAccessInterface;
 
 public class InMemoryCourseDataAccessObject
   implements
     AddCourseDataAccessInterface,
+    ExportTimetablePdfCoursePlanDataAccessInterface,
     DeleteCourseDataAccessInterface,
     UpdateCourseStatusDataAccessInterface
 {
@@ -39,6 +41,11 @@ public class InMemoryCourseDataAccessObject
   @Override
   public Optional<PlannedCourse> deleteCourseAt(int courseIndex) {
     return coursePlan.removeCourseAt(courseIndex);
+  }
+
+  @Override
+  public List<PlannedCourse> getPlannedCourses() {
+    return coursePlan.getPlannedCourses();
   }
 
   public CoursePlan getCoursePlan() {

@@ -2,11 +2,11 @@ package use_case.update_course_status;
 
 import data_access.InMemoryCourseDataAccessObject;
 import data_access.InMemoryGraduationProgressDataAccessObject;
+import entity.CourseCompletionRequirement;
 import entity.CourseSession;
 import entity.CourseStatus;
 import entity.Program;
 import entity.ProgramType;
-import entity.Requirement;
 import interface_adapter.course_plan.CoursePlanViewModel;
 import interface_adapter.course_plan.add_course.AddCoursePresenter;
 import interface_adapter.course_plan.update_course_status.UpdateCourseStatusPresenter;
@@ -38,7 +38,7 @@ public class UpdateCourseStatusInteractorTest {
                 new UpdateCourseStatusInteractor(dao, new UpdateCourseStatusPresenter(viewModel));
 
         final Program program = new Program(PROGRAM_ID, "Computer Science", ProgramType.MAJOR,
-                List.of(new Requirement(COURSE_ID)));
+                List.of(new CourseCompletionRequirement(COURSE_ID)));
         final InMemoryGraduationProgressDataAccessObject trackerDao =
                 new InMemoryGraduationProgressDataAccessObject(
                         dao.getCoursePlan(), Map.of(), Map.of(PROGRAM_ID, program), Set.of());

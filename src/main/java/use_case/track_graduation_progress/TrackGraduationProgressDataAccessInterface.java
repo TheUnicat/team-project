@@ -1,5 +1,6 @@
 package use_case.track_graduation_progress;
 
+import entity.Course;
 import entity.Degree;
 import entity.Program;
 
@@ -17,4 +18,14 @@ public interface TrackGraduationProgressDataAccessInterface {
     Set<String> getCompletedCourseIds();
 
     Set<String> getPlannedCourseIds();
+
+    /**
+     * Looks up catalog details for a course used in a credit requirement.
+     *
+     * @param courseId the full course ID, such as CSC490H1
+     * @return the course details if available
+     */
+    default Optional<Course> findCourseById(String courseId) {
+        return Optional.empty();
+    }
 }

@@ -1,13 +1,18 @@
 package use_case.track_graduation_progress;
 
+import entity.Course;
 import entity.Degree;
+import entity.LaterYearRequirements;
 import entity.Program;
-import entity.Requirement;
+import entity.CourseCompletionRequirement;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.HashSet;
 
 /**
  * Evaluates graduation progress for the selected degree and programs.
@@ -31,17 +36,26 @@ public class TrackGraduationProgressInteractor
         Set<String> plannedCourseIds = dataAccess.getPlannedCourseIds();
 
         String degreeId = inputData.getDegreeId();
-        Optional<List<Requirement>> degreeRequirements =
+        Optional<List<CourseCompletionRequirement>> degreeRequirements =
                 dataAccess.findDegreeById(degreeId).map(Degree::getRequirements);
         GraduationTargetProgress degreeProgress = evaluateTarget(
                 degreeId, degreeRequirements, completedCourseIds, plannedCourseIds);
 
         List<GraduationTargetProgress> programProgress = new ArrayList<>();
+        Map<String, Optional<Course>> courseDetails = new HashMap<>();
         for (String programId : inputData.getProgramIds()) { //Evaluate each program and present the reusult
-            Optional<List<Requirement>> programRequirements =
-                    dataAccess.findProgramById(programId).map(Program::getRequirements);
-            programProgress.add(evaluateTarget(
-                    programId, programRequirements, completedCourseIds, plannedCourseIds));
+            Optional<Program> program = dataAccess.findProgramById(programId);
+            GraduationTargetProgress progress = evaluateTarget(
+                    programId, program.map(Program::getRequirements), completedCourseIds, plannedCourseIds);
+            Optional<LaterYearRequirements> laterYearRequirements =
+                    program.flatMap(Program::getLaterYearRequirements);
+            Optional<GraduationTargetProgress.LaterYearsProgress> laterYearsProgress = laterYearRequirements
+                    .map(rules -> evaluateLaterYears(rules, completedCourseIds, plannedCourseIds, courseDetails));
+            GraduationTargetProgress firstYearProgress = evaluateTarget(
+                    programId, program.map(Program::getFirstYearRequirements), completedCourseIds, plannedCourseIds);
+            programProgress.add(new GraduationTargetProgress(
+                    programId, progress.areRequirementsAvailable(), progress.getRequirements(),
+                    firstYearProgress.getRequirements(), laterYearsProgress, laterYearRequirements));
         }
 
         TrackGraduationProgressOutputData outputData =
@@ -49,31 +63,82 @@ public class TrackGraduationProgressInteractor
         presenter.prepareSuccessView(outputData);
     }
 
+    private GraduationTargetProgress.LaterYearsProgress evaluateLaterYears(
+            LaterYearRequirements rules,
+            Set<String> completedCourseIds,
+            Set<String> plannedCourseIds,
+            Map<String, Optional<Course>> courseDetails) {
+        List<Course> completed = findKnownCourses(completedCourseIds, courseDetails);
+        double completedCredits = rules.countableCredits(completed);
+        if (completedCredits == rules.getRequiredCredits()) {
+            return new GraduationTargetProgress.LaterYearsProgress(
+                    RequirementProgress.Status.SATISFIED, completedCredits, false);
+        }
+
+        Set<String> plannedOnlyIds = new HashSet<>(plannedCourseIds);
+        plannedOnlyIds.removeAll(completedCourseIds);
+        List<Course> completedOrPlanned = new ArrayList<>(completed);
+        completedOrPlanned.addAll(findKnownCourses(plannedOnlyIds, courseDetails));
+        double credits = completedOrPlanned.size() > completed.size()
+                ? rules.countableCredits(completedOrPlanned) : completedCredits;
+        RequirementProgress.Status status = RequirementProgress.Status.MISSING;
+        if (credits == rules.getRequiredCredits()) {
+            status = RequirementProgress.Status.EXPECTED;
+        } else if (completedOrPlanned.size() < completedCourseIds.size() + plannedOnlyIds.size()) {
+            status = RequirementProgress.Status.NEEDS_REVIEW;
+        }
+        return new GraduationTargetProgress.LaterYearsProgress(status, credits, credits > completedCredits);
+    }
+
+    private List<Course> findKnownCourses(
+            Set<String> courseIds, Map<String, Optional<Course>> courseDetails) {
+        List<Course> courses = new ArrayList<>();
+        for (String courseId : courseIds) {
+            courseDetails.computeIfAbsent(courseId, dataAccess::findCourseById).ifPresent(courses::add);
+        }
+        return courses;
+    }
+
     private GraduationTargetProgress evaluateTarget(
             String targetId,
-            Optional<List<Requirement>> requirements,
+            Optional<List<CourseCompletionRequirement>> requirements,
             Set<String> completedCourseIds,
             Set<String> plannedCourseIds) {
         if (requirements.isEmpty()) {
             return new GraduationTargetProgress(targetId, false, List.of());
         }
-
+        Set<String> completedOrPlannedCourseIds = new HashSet<>(completedCourseIds);
+        completedOrPlannedCourseIds.addAll(plannedCourseIds);
         List<RequirementProgress> results = new ArrayList<>();
-        for (Requirement requirement : requirements.get()) {
-            List<String> courseOptions = requirement.getCourseOptions();
+        for (CourseCompletionRequirement requirement : requirements.get()) {
             RequirementProgress.Status status;
 
-            if (courseOptions.stream().anyMatch(completedCourseIds::contains)) {
+            if (isMetBy(requirement, completedCourseIds)) {
                 status = RequirementProgress.Status.SATISFIED;
-            } else if (courseOptions.stream().anyMatch(plannedCourseIds::contains)) {
+            } else if (isMetBy(requirement, completedOrPlannedCourseIds)) {
                 status = RequirementProgress.Status.EXPECTED;
             } else {
                 status = RequirementProgress.Status.MISSING;
             }
 
-            results.add(new RequirementProgress(courseOptions, status));
+            results.add(new RequirementProgress(requirement, status));
         }
 
         return new GraduationTargetProgress(targetId, true, results);
+    }
+    private static boolean isMetBy(CourseCompletionRequirement requirement, Set<String> courseIds) {
+        switch (requirement.getType()) {
+            case COURSE:
+                return courseIds.contains(requirement.getCourseId());
+            case ALL_OF:
+                return requirement.getChildren().stream()
+                        .allMatch(child -> isMetBy(child, courseIds));
+            case ANY_OF:
+                return requirement.getChildren().stream()
+                        .anyMatch(child -> isMetBy(child, courseIds));
+            default:
+                throw new IllegalStateException(
+                        "Unknown requirement type: " + requirement.getType());
+        }
     }
 }
