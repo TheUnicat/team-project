@@ -19,6 +19,7 @@ check it later or print it onto a paper.
 and graduate.
 - As a student, I want to be able to drag courses from the course list into the timetable to arrange the courses I want
 take in the future, and also have a record of what courses I have taken.
+- Each user's course plan is saved to a local SQLite database, so it is still there the next time they log in.
 - As a student, when I hover over a course name, I want to see both its prerequisites and the courses for which it
 serves as a prerequisite.
 - As a user, I want to create an account and login so I can have the progress of my timetable to be saved for checking

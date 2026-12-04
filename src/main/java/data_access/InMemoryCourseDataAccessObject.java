@@ -3,36 +3,45 @@ package data_access;
 import entity.CoursePlan;
 import entity.CourseStatus;
 import entity.PlannedCourse;
+import java.util.List;
+import java.util.Optional;
 import use_case.add_course.AddCourseDataAccessInterface;
 import use_case.delete_course.DeleteCourseDataAccessInterface;
 import use_case.update_course_status.UpdateCourseStatusDataAccessInterface;
 
-import java.util.Optional;
-
 public class InMemoryCourseDataAccessObject
-        implements AddCourseDataAccessInterface, DeleteCourseDataAccessInterface,
-        UpdateCourseStatusDataAccessInterface {
+  implements
+    AddCourseDataAccessInterface,
+    DeleteCourseDataAccessInterface,
+    UpdateCourseStatusDataAccessInterface
+{
 
-    private final CoursePlan coursePlan = new CoursePlan();
+  private final CoursePlan coursePlan = new CoursePlan();
 
-    @Override
-    public void save(PlannedCourse plannedCourse) {
-        coursePlan.addCourse(plannedCourse);
-    }
+  @Override
+  public void save(PlannedCourse plannedCourse) {
+    coursePlan.addCourse(plannedCourse);
+  }
 
-    /** {@inheritDoc} */
-    @Override
-    public boolean updateCourseStatus(int courseIndex, CourseStatus status) {
-        return coursePlan.updateCourseStatus(courseIndex, status);
-    }
+  /** Keeps one plan for everyone, so the username is ignored. {@inheritDoc} */
+  @Override
+  public List<PlannedCourse> loadCoursePlan(String username) {
+    return coursePlan.getPlannedCourses();
+  }
 
-    /** {@inheritDoc} */
-    @Override
-    public Optional<PlannedCourse> deleteCourseAt(int courseIndex) {
-        return coursePlan.removeCourseAt(courseIndex);
-    }
+  /** {@inheritDoc} */
+  @Override
+  public boolean updateCourseStatus(int courseIndex, CourseStatus status) {
+    return coursePlan.updateCourseStatus(courseIndex, status);
+  }
 
-    public CoursePlan getCoursePlan() {
-        return coursePlan;
-    }
+  /** {@inheritDoc} */
+  @Override
+  public Optional<PlannedCourse> deleteCourseAt(int courseIndex) {
+    return coursePlan.removeCourseAt(courseIndex);
+  }
+
+  public CoursePlan getCoursePlan() {
+    return coursePlan;
+  }
 }

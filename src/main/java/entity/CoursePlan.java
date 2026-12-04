@@ -8,71 +8,78 @@ import java.util.Optional;
  * Holds a student's planned courses across study years and sessions.
  */
 public class CoursePlan {
-    private final List<PlannedCourse> plannedCourses;
 
-    public CoursePlan() {
-        this.plannedCourses = new ArrayList<>();
+  private final List<PlannedCourse> plannedCourses;
+
+  public CoursePlan() {
+    this.plannedCourses = new ArrayList<>();
+  }
+
+  public void addCourse(PlannedCourse plannedCourse) {
+    plannedCourses.add(plannedCourse);
+  }
+
+  /**
+   * Updates one entry in plan order, even if the course ID appears more than once.
+   *
+   * @param courseIndex the zero-based position in the plan
+   * @param status the new status for the entry
+   * @return whether the position was valid
+   */
+  public boolean updateCourseStatus(int courseIndex, CourseStatus status) {
+    if (courseIndex < 0 || courseIndex >= plannedCourses.size()) {
+      return false;
     }
+    plannedCourses.set(
+      courseIndex,
+      plannedCourses.get(courseIndex).withStatus(status)
+    );
+    return true;
+  }
 
-    public void addCourse(PlannedCourse plannedCourse) {
-        plannedCourses.add(plannedCourse);
+  /**
+   * Removes all plan entries with the given course ID, regardless of session.
+   *
+   * @param courseId the course ID to remove
+   */
+  public void removeCourse(String courseId) {
+    plannedCourses.removeIf(course -> course.getCourseId().equals(courseId));
+  }
+
+  /**
+   * Removes one entry at the given position in the ordered plan.
+   *
+   * @param courseIndex the zero-based position of the entry
+   * @return the removed entry, or empty if the position is invalid
+   */
+  public Optional<PlannedCourse> removeCourseAt(int courseIndex) {
+    if (courseIndex < 0 || courseIndex >= plannedCourses.size()) {
+      return Optional.empty();
     }
+    return Optional.of(plannedCourses.remove(courseIndex));
+  }
 
-    /**
-     * Updates one entry in plan order, even if the course ID appears more than once.
-     *
-     * @param courseIndex the zero-based position in the plan
-     * @param status the new status for the entry
-     * @return whether the position was valid
-     */
-    public boolean updateCourseStatus(int courseIndex, CourseStatus status) {
-        if (courseIndex < 0 || courseIndex >= plannedCourses.size()) {
-            return false;
-        }
-        plannedCourses.set(courseIndex, plannedCourses.get(courseIndex).withStatus(status));
+  /** Removes every entry from the plan. */
+  public void clear() {
+    plannedCourses.clear();
+  }
+
+  public boolean containsCourse(String courseId) {
+    for (PlannedCourse course : plannedCourses) {
+      if (course.getCourseId().equals(courseId)) {
         return true;
+      }
     }
 
-    /**
-     * Removes all plan entries with the given course ID, regardless of session.
-     *
-     * @param courseId the course ID to remove
-     */
-    public void removeCourse(String courseId) {
-        plannedCourses.removeIf(
-                course -> course.getCourseId()
-                        .equals(courseId));
-    }
+    return false;
+  }
 
-    /**
-     * Removes one entry at the given position in the ordered plan.
-     *
-     * @param courseIndex the zero-based position of the entry
-     * @return the removed entry, or empty if the position is invalid
-     */
-    public Optional<PlannedCourse> removeCourseAt(int courseIndex) {
-        if (courseIndex < 0 || courseIndex >= plannedCourses.size()) {
-            return Optional.empty();
-        }
-        return Optional.of(plannedCourses.remove(courseIndex));
-    }
-
-    public boolean containsCourse(String courseId) {
-        for (PlannedCourse course : plannedCourses) {
-            if (course.getCourseId().equals(courseId)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Returns a copy of the plan's course list.
-     *
-     * @return a list that callers can edit independently of the plan
-     */
-    public List<PlannedCourse> getPlannedCourses() {
-        return new ArrayList<>(plannedCourses);
-    }
+  /**
+   * Returns a copy of the plan's course list.
+   *
+   * @return a list that callers can edit independently of the plan
+   */
+  public List<PlannedCourse> getPlannedCourses() {
+    return new ArrayList<>(plannedCourses);
+  }
 }

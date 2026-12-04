@@ -1,9 +1,9 @@
 package app;
 
 import data_access.CourseAPI;
-import data_access.InMemoryCourseDataAccessObject;
 import data_access.InMemoryGraduationProgressDataAccessObject;
 import data_access.ProgramRequirementsLoader;
+import data_access.SqliteCourseDataAccessObject;
 import data_access.SqliteUserDataAccessObject;
 import entity.Program;
 import entity.ProgramType;
@@ -52,10 +52,12 @@ import view.TrackGraduationProgressView;
  */
 public class AppBuilder {
 
+  private static final String DATABASE_PATH = "users.db";
+
   private final CardLayout cardLayout;
   private final JPanel rootPanel;
   private final ViewManagerModel viewManagerModel;
-  private final InMemoryCourseDataAccessObject dataAccess;
+  private final SqliteCourseDataAccessObject dataAccess;
 
   private final SqliteUserDataAccessObject userDataAccess;
 
@@ -73,8 +75,8 @@ public class AppBuilder {
     viewManagerModel.addPropertyChangeListener(evt ->
       cardLayout.show(rootPanel, (String) evt.getNewValue())
     );
-    dataAccess = new InMemoryCourseDataAccessObject();
-    userDataAccess = new SqliteUserDataAccessObject("users.db");
+    dataAccess = new SqliteCourseDataAccessObject(DATABASE_PATH);
+    userDataAccess = new SqliteUserDataAccessObject(DATABASE_PATH);
   }
 
   public AppBuilder addLoginView() {
@@ -142,7 +144,8 @@ public class AppBuilder {
   }
 
   /**
-   * Connects the course plan view to the in-memory plan storage.
+   * Connects the course plan view to the user's saved plan storage, and shows that plan
+   * after each login.
    *
    * @return this builder
    */
@@ -159,6 +162,13 @@ public class AppBuilder {
     final AddCourseController controller = new AddCourseController(interactor);
 
     coursePlanView.setAddCourseController(controller);
+
+    loginViewModel.addPropertyChangeListener(evt -> {
+      final String username = loginViewModel.getLoggedInUser();
+      if (!username.isEmpty()) {
+        controller.loadCoursePlan(username);
+      }
+    });
 
     return this;
   }
