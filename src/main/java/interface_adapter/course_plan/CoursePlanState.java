@@ -11,7 +11,7 @@ public class CoursePlanState {
 
     private String successMessage = "";
     private String errorMessage = "";
-    private String selectedCourseId = "";
+    private List<String> matchingCourseIds = List.of();
 
     public List<CoursePlanRow> getPlannedCourses() {
         return new ArrayList<>(plannedCourses);
@@ -53,11 +53,12 @@ public class CoursePlanState {
         this.errorMessage = errorMessage;
     }
 
-    public String getSelectedCourseId() {
-        return selectedCourseId;
+    /** @return the immutable candidate list from the latest search */
+    public List<String> getMatchingCourseIds() {
+        return matchingCourseIds;
     }
 
-    public void setSelectedCourseId(String selectedCourseId) {
-        this.selectedCourseId = selectedCourseId;
+    public void setMatchingCourseIds(List<String> matchingCourseIds) {
+        this.matchingCourseIds = List.copyOf(matchingCourseIds);
     }
 }
