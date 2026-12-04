@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-public class TimetablePdfFileWriter implements TimetablePdfGateway {
+public class TimetablePdfDataAccessObject implements TimetablePdfGateway {
     private static final Charset PDF_TEXT_ENCODING = Charset.forName("windows-1252");
     private static final int COURSES_PER_PAGE = 21;
 
@@ -24,8 +24,7 @@ public class TimetablePdfFileWriter implements TimetablePdfGateway {
     private static final int ROW_HEIGHT = 27;
 
     @Override
-    public Path save(Path destination, TimetablePdfData timetable) throws IOException {
-        final byte[] document = createPdf(timetable);
+    public Path save(Path destination, byte[] document) throws IOException {
         final Path target = destination.toAbsolutePath();
         final Path temporary = Files.createTempFile(target.getParent(), ".timetable-", ".pdf");
         try {
@@ -38,7 +37,8 @@ public class TimetablePdfFileWriter implements TimetablePdfGateway {
         return target;
     }
 
-    private byte[] createPdf(TimetablePdfData timetable) {
+    @Override
+    public byte[] render(TimetablePdfData timetable) {
         final List<CourseRow> courses = timetable.getRows();
         final ByteArrayOutputStream pdf = new ByteArrayOutputStream();
         final List<Integer> offsets = new ArrayList<>();
