@@ -21,7 +21,7 @@ import java.nio.file.Path;
 import java.util.Locale;
 
 /**
- * Displays course search results and the student's planned courses.
+ * Displays course search results and the student's timetable.
  */
 public class CoursePlanView extends JPanel
         implements CoursePlanViewModelListener {
@@ -60,11 +60,8 @@ public class CoursePlanView extends JPanel
     private final JButton deleteButton =
             new JButton("Delete Selected Course");
 
-    private final DefaultListModel<CoursePlanRow> planListModel =
-            new DefaultListModel<>();
-
-    private final JList<CoursePlanRow> planList =
-            new JList<>(planListModel);
+    private final CoursePlanGrid planGrid =
+            new CoursePlanGrid(yearBox.getItemCount(), this::refreshPlanActionButtons);
 
     private final JLabel statusLabel =
             new JLabel(" ");
@@ -80,8 +77,6 @@ public class CoursePlanView extends JPanel
         addButton.setEnabled(false);
         updateStatusButton.setEnabled(false);
         deleteButton.setEnabled(false);
-        planList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        planList.addListSelectionListener(event -> refreshPlanActionButtons());
         updateStatusButton.addActionListener(event -> updateSelectedCourseStatus());
 
         searchButton.addActionListener(
@@ -96,7 +91,7 @@ public class CoursePlanView extends JPanel
 
     private void buildLayout() {
         setLayout(new BorderLayout(10, 10));
-        setPreferredSize(new Dimension(850, 500));
+        setPreferredSize(new Dimension(1120, 550));
         setBorder(
                 BorderFactory.createEmptyBorder(
                         20, 20, 20, 20));
@@ -125,7 +120,7 @@ public class CoursePlanView extends JPanel
                         "Course Plan"));
 
         planPanel.add(
-                new JScrollPane(planList),
+                new JScrollPane(planGrid),
                 BorderLayout.CENTER);
         final JPanel planActions = new JPanel(new GridLayout(0, 1, 0, 5));
         planActions.add(updateStatusButton);
@@ -188,15 +183,16 @@ public class CoursePlanView extends JPanel
         exportController.execute(destination);
     }
     
+    /** Toggles the selected timetable entry using its original plan index. */
     private void updateSelectedCourseStatus() {
-        final CoursePlanRow selected = planList.getSelectedValue();
+        final CoursePlanRow selected = planGrid.getSelectedCourse();
         if (selected != null && updateCourseStatusController != null) {
-            updateCourseStatusController.execute(planList.getSelectedIndex(), nextStatus(selected));
+            updateCourseStatusController.execute(planGrid.getSelectedIndex(), nextStatus(selected));
         }
     }
 
     private void refreshPlanActionButtons() {
-        final CoursePlanRow selected = planList.getSelectedValue();
+        final CoursePlanRow selected = planGrid.getSelectedCourse();
         updateStatusButton.setEnabled(selected != null && updateCourseStatusController != null);
         deleteButton.setEnabled(selected != null && deleteCourseController != null);
         updateStatusButton.setText(selected != null && nextStatus(selected) == CourseStatus.PLANNED
@@ -207,30 +203,23 @@ public class CoursePlanView extends JPanel
         return row.getStatus() == CourseStatus.PLANNED ? CourseStatus.COMPLETED : CourseStatus.PLANNED;
     }
 
-    /** Uses the selected row's position in the plan's display order. */
+    /** Uses the selected course's original position in the shared plan. */
     private void deleteSelectedCourse() {
-        final int selectedIndex = planList.getSelectedIndex();
+        final int selectedIndex = planGrid.getSelectedIndex();
         if (selectedIndex >= 0 && deleteCourseController != null) {
             deleteCourseController.execute(selectedIndex);
         }
     }
 
     /**
-     * Refreshes the plan list, selected course, and status message from the view model.
+     * Refreshes the timetable, search selection, and status message from the view model.
      */
     @Override
     public void stateChanged() {
         final CoursePlanState state =
                 viewModel.getState();
 
-        final int selectedIndex = planList.getSelectedIndex();
-        final int previousSize = planListModel.size();
-        planListModel.clear();
-        planListModel.addAll(state.getPlannedCourses());
-        // After a deletion, the old index may now point to a different course.
-        if (selectedIndex >= 0 && planListModel.size() >= previousSize) {
-            planList.setSelectedIndex(selectedIndex);
-        }
+        planGrid.setCourses(state.getPlannedCourses());
         refreshPlanActionButtons();
 
         final String selectedCourseId =

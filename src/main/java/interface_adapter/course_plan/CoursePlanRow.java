@@ -21,6 +21,14 @@ public final class CoursePlanRow {
         return courseId;
     }
 
+    public int getStudyYear() {
+        return studyYear;
+    }
+
+    public CourseSession getSession() {
+        return session;
+    }
+
     public CourseStatus getStatus() {
         return status;
     }
