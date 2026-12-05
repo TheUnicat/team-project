@@ -112,6 +112,16 @@ public class CourseAPI implements SearchCourseDataAccessInterface {
     }
 
     /**
+     * Searches the calendar that matches the query: Scarborough for codes ending in 3,
+     * Mississauga for codes ending in 5, otherwise Arts &amp; Science. Returns the first 50 matches.
+     */
+    @Override
+    public List<Course> searchCourses(String query) {
+        final String text = query.trim();
+        return searchCourses(campusesForCourse(text.toUpperCase()).get(0), text, 0);
+    }
+
+    /**
      * Courses whose code starts with the query ("CSC", "CSC1") or title contains it ("calculus"),
      * sorted by code, without descriptions. page starts at 0.
      */
