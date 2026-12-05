@@ -39,8 +39,8 @@ public class SearchCoursePresenter
         // With a single match there is nothing to choose, so select it for adding.
         state.setSelectedCourseId(rows.size() == 1 ? rows.get(0).getCourseId() : "");
         state.setSuccessMessage(rows.size() == 1
-                ? rows.get(0).getCourseId() + " was found."
-                : rows.size() + " courses match \"" + outputData.getQuery() + "\". Select one to add.");
+                ? rows.get(0).getCourseId() + " was found. Drag it onto the timetable to add it."
+                : rows.size() + " courses match \"" + outputData.getQuery() + "\". Drag one onto the timetable to add it.");
         state.setErrorMessage("");
 
         viewModel.notifyStateChanged();

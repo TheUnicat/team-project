@@ -76,7 +76,7 @@ public class SearchCourseInteractorTest {
         assertEquals("CSC148H1  Introduction to Computer Science", rows.get(1).toString());
         assertEquals("CSC108H1", rows.get(1).getPrerequisiteText());
         assertEquals("", state.getSelectedCourseId());
-        assertEquals("2 courses match \"csc1\". Select one to add.", state.getSuccessMessage());
+        assertEquals("2 courses match \"csc1\". Drag one onto the timetable to add it.", state.getSuccessMessage());
         assertEquals("", state.getErrorMessage());
     }
 
@@ -86,7 +86,7 @@ public class SearchCourseInteractorTest {
 
         assertEquals(1, state.getSearchResults().size());
         assertEquals("MAT135H1", state.getSelectedCourseId());
-        assertEquals("MAT135H1 was found.", state.getSuccessMessage());
+        assertEquals("MAT135H1 was found. Drag it onto the timetable to add it.", state.getSuccessMessage());
     }
 
     @Test
