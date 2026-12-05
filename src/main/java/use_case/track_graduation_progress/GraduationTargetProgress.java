@@ -1,7 +1,5 @@
 package use_case.track_graduation_progress;
 
-import entity.LaterYearRequirements;
-
 import java.util.List;
 import java.util.Optional;
 
@@ -14,7 +12,7 @@ public class GraduationTargetProgress {
     private final List<RequirementProgress> requirements;
     private final List<RequirementProgress> firstYearRequirements;
     private final Optional<LaterYearsProgress> laterYearsProgress;
-    private final Optional<LaterYearRequirements> laterYearRequirements;
+    private final Optional<LaterYearRulesOutput> laterYearRequirements;
 
     public GraduationTargetProgress(
             String targetId,
@@ -29,7 +27,7 @@ public class GraduationTargetProgress {
             List<RequirementProgress> requirements,
             List<RequirementProgress> firstYearRequirements,
             Optional<LaterYearsProgress> laterYearsProgress,
-            Optional<LaterYearRequirements> laterYearRequirements) {
+            Optional<LaterYearRulesOutput> laterYearRequirements) {
         this.targetId = targetId;
         this.requirementsAvailable = requirementsAvailable;
         this.requirements = List.copyOf(requirements);
@@ -62,7 +60,7 @@ public class GraduationTargetProgress {
         return firstYearRequirements;
     }
 
-    public Optional<LaterYearRequirements> getLaterYearRequirements() {
+    public Optional<LaterYearRulesOutput> getLaterYearRules() {
         return laterYearRequirements;
     }
 
