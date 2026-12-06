@@ -22,10 +22,15 @@ public class ExportTimetablePdfInteractor implements ExportTimetablePdfInputBoun
     }
 
     @Override
+    public byte[] preparePreview() {
+        return pdfGateway.render(createTimetableData());
+    }
+
+    @Override
     public void execute(ExportTimetablePdfInputData inputData) {
         final Path destination;
         try {
-            destination = pdfGateway.save(inputData.getDestination(), createTimetableData());
+            destination = pdfGateway.save(inputData.getDestination(), inputData.getDocument());
         }
         catch (IOException | SecurityException exception) {
             presenter.prepareFailView();

@@ -5,7 +5,7 @@ import data_access.InMemoryGraduationProgressDataAccessObject;
 import data_access.ProgramRequirementsLoader;
 import data_access.SqliteCourseDataAccessObject;
 import data_access.SqliteUserDataAccessObject;
-import data_access.TimetablePdfFileWriter;
+import data_access.TimetablePdfDataAccessObject;
 import entity.CourseCompletionRequirement;
 import entity.LaterYearRequirements;
 import entity.Program;
@@ -104,7 +104,7 @@ public class AppBuilder {
     final ExportTimetablePdfInteractor exportInteractor =
       new ExportTimetablePdfInteractor(
         dataAccess,
-        new TimetablePdfFileWriter(),
+        new TimetablePdfDataAccessObject(),
         exportPresenter
       );
     final ExportTimetablePdfController exportController =

@@ -222,6 +222,13 @@ public class CoursePlanView extends JPanel
     }
 
     private void exportTimetable() {
+        final byte[] document = exportController.preparePreview();
+        if (TimetablePdfPreview.confirmExport(this, document)) {
+            saveTimetable(document);
+        }
+    }
+
+    private void saveTimetable(byte[] document) {
         final JFileChooser chooser = new JFileChooser();
         chooser.setDialogTitle("Export Timetable as PDF");
         chooser.setFileFilter(new FileNameExtensionFilter("PDF files", "pdf"));
@@ -241,7 +248,7 @@ public class CoursePlanView extends JPanel
             return;
         }
 
-        exportController.execute(destination);
+        exportController.execute(destination, document);
     }
     
     /** Toggles the selected timetable entry using its original plan index. */
