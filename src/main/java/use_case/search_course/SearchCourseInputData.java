@@ -1,23 +1,23 @@
 package use_case.search_course;
 
 public class SearchCourseInputData {
-    private final String courseId;
+    private final String query;
 
     /**
-     * Creates a request to look up a course.
+     * Creates a course search request.
      *
-     * @param courseId the course ID
+     * @param query a code prefix such as {@code CSC1} or words from a title such as {@code calculus}
      */
-    public SearchCourseInputData(String courseId) {
-        this.courseId = courseId;
+    public SearchCourseInputData(String query) {
+        this.query = query;
     }
 
     /**
-     * Returns the course ID.
+     * Returns the search text.
      *
-     * @return the requested course ID
+     * @return the text the student typed
      */
-    public String getCourseId() {
-        return courseId;
+    public String getQuery() {
+        return query;
     }
 }

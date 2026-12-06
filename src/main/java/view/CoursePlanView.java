@@ -1,12 +1,12 @@
 package view;
 
-import entity.CourseSession;
 import entity.CourseStatus;
 import interface_adapter.course_plan.CoursePlanRow;
 import interface_adapter.course_plan.CoursePlanState;
 import interface_adapter.course_plan.CoursePlanViewModel;
 import interface_adapter.course_plan.CoursePlanViewModelListener;
 import interface_adapter.course_plan.ExportTimetablePdfController;
+import interface_adapter.course_plan.SearchResultRow;
 import interface_adapter.course_plan.add_course.AddCourseController;
 import interface_adapter.course_plan.delete_course.DeleteCourseController;
 import interface_adapter.course_plan.search_course.SearchCourseController;
@@ -15,10 +15,16 @@ import interface_adapter.course_plan.update_course_status.UpdateCourseStatusCont
 import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
+import java.awt.datatransfer.StringSelection;
+import java.awt.datatransfer.Transferable;
 import java.io.File;
 import java.nio.file.Files;
+import java.awt.event.MouseEvent;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutionException;
 
 /**
  * Displays course search results and the student's timetable.
@@ -37,34 +43,41 @@ public class CoursePlanView extends JPanel
     private UpdateCourseStatusController updateCourseStatusController;
 
     private final JTextField courseIdField =
-            new JTextField(10);
+            new JTextField(16);
 
     private final JButton searchButton =
             new JButton("Search");
 
-    private final JLabel selectedCourseLabel =
-            new JLabel("No course selected");
-
-    private final JComboBox<Integer> yearBox =
-            new JComboBox<>(new Integer[]{
-                    1, 2, 3, 4, 5
-            });
-
-    private final JComboBox<CourseSession> sessionBox =
-            new JComboBox<>(CourseSession.values());
-
-    private final JButton addButton =
-            new JButton("Add Course");
+    private static final int STUDY_YEARS = 5;
 
     private final JButton updateStatusButton = new JButton("Mark Completed");
     private final JButton deleteButton =
             new JButton("Delete Selected Course");
 
     private final CoursePlanGrid planGrid =
-            new CoursePlanGrid(yearBox.getItemCount(), this::refreshPlanActionButtons);
+            new CoursePlanGrid(STUDY_YEARS, this::refreshPlanActionButtons);
 
     private final JLabel statusLabel =
             new JLabel(" ");
+
+    private final DefaultListModel<SearchResultRow> resultsModel =
+            new DefaultListModel<>();
+
+    /** Shows each result's prerequisites when the mouse rests on it. */
+    private final JList<SearchResultRow> resultsList = new JList<>(resultsModel) {
+        @Override
+        public String getToolTipText(MouseEvent event) {
+            final int index = locationToIndex(event.getPoint());
+            if (index < 0) {
+                return null;
+            }
+            final String prerequisites = resultsModel.get(index).getPrerequisiteText();
+            return prerequisites.isEmpty() ? "No prerequisites" : "Prerequisites: " + prerequisites;
+        }
+    };
+
+    /** Course codes currently in the results list, to avoid rebuilding it on unrelated updates. */
+    private List<String> shownResultIds = List.of();
 
     public CoursePlanView(CoursePlanViewModel viewModel, ExportTimetablePdfController exportController) {
         this.viewModel = viewModel;
@@ -74,17 +87,20 @@ public class CoursePlanView extends JPanel
 
         buildLayout();
 
-        addButton.setEnabled(false);
         updateStatusButton.setEnabled(false);
         deleteButton.setEnabled(false);
         updateStatusButton.addActionListener(event -> updateSelectedCourseStatus());
+
+        resultsList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        resultsList.setToolTipText("");
+        resultsList.setDragEnabled(true);
+        resultsList.setTransferHandler(new CourseDragHandler());
+        planGrid.setCourseDropListener(this::addDroppedCourse);
 
         searchButton.addActionListener(
                 event -> search());
         courseIdField.addActionListener(
                 event -> search());
-        addButton.addActionListener(
-                event -> submit());
         deleteButton.addActionListener(
                 event -> deleteSelectedCourse());
     }
@@ -99,18 +115,9 @@ public class CoursePlanView extends JPanel
         final JPanel controls =
                 new JPanel(new FlowLayout());
 
-        controls.add(new JLabel("Course ID:"));
+        controls.add(new JLabel("Search (code or title):"));
         controls.add(courseIdField);
         controls.add(searchButton);
-        controls.add(selectedCourseLabel);
-
-        controls.add(new JLabel("Year:"));
-        controls.add(yearBox);
-
-        controls.add(new JLabel("Session:"));
-        controls.add(sessionBox);
-
-        controls.add(addButton);
 
         final JPanel planPanel =
                 new JPanel(new BorderLayout());
@@ -131,33 +138,83 @@ public class CoursePlanView extends JPanel
         planActions.add(exportButton);
         planPanel.add(planActions, BorderLayout.SOUTH);
 
+        final JScrollPane resultsScroll = new JScrollPane(resultsList);
+        resultsScroll.setBorder(BorderFactory.createTitledBorder("Search Results"));
+        resultsScroll.setPreferredSize(new Dimension(300, 0));
+
         add(controls, BorderLayout.NORTH);
+        add(resultsScroll, BorderLayout.WEST);
         add(planPanel, BorderLayout.CENTER);
         add(statusLabel, BorderLayout.SOUTH);
     }
 
-    /**
-     * Submits the course from the latest successful search with the selected year and session.
-     */
-    private void submit() {
-        final String courseId =
-                viewModel.getState().getSelectedCourseId();
-
-        final int studyYear =
-                (Integer) yearBox.getSelectedItem();
-
-        final CourseSession session =
-                (CourseSession) sessionBox.getSelectedItem();
-
-        addCourseController.execute(
-                courseId,
-                studyYear,
-                session);
+    /** Adds a course dragged from the search results onto a timetable cell. */
+    private void addDroppedCourse(String courseId, int studyYear, entity.CourseSession session) {
+        if (addCourseController != null) {
+            addCourseController.execute(courseId, studyYear, session);
+        }
     }
 
+    /** Lets a search result be dragged as its course code. */
+    private final class CourseDragHandler extends TransferHandler {
+        @Override
+        public int getSourceActions(JComponent component) {
+            return COPY;
+        }
+
+        @Override
+        protected Transferable createTransferable(JComponent component) {
+            final SearchResultRow selected = resultsList.getSelectedValue();
+            return selected == null ? null : new StringSelection(selected.getCourseId());
+        }
+    }
+
+    /** Runs the search off the Swing thread, because it waits for the UofT calendar. */
     private void search() {
-        searchCourseController.execute(
-                courseIdField.getText());
+        final String query = courseIdField.getText();
+        searchButton.setEnabled(false);
+        statusLabel.setForeground(Color.DARK_GRAY);
+        statusLabel.setText("Searching...");
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                searchCourseController.execute(query);
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException e) {
+                    statusLabel.setForeground(Color.RED);
+                    statusLabel.setText("Search failed.");
+                } finally {
+                    searchButton.setEnabled(true);
+                }
+            }
+        }.execute();
+    }
+
+    /** Rebuilds the results list only when a new search changed it. */
+    private void showSearchResults(List<SearchResultRow> results) {
+        final List<String> ids = new ArrayList<>();
+        for (SearchResultRow row : results) {
+            ids.add(row.getCourseId());
+        }
+        if (ids.equals(shownResultIds)) {
+            return;
+        }
+        shownResultIds = ids;
+        resultsModel.clear();
+        for (SearchResultRow row : results) {
+            resultsModel.addElement(row);
+        }
+        if (results.size() == 1) {
+            resultsList.setSelectedIndex(0);
+        }
     }
 
     private void exportTimetable() {
@@ -216,25 +273,17 @@ public class CoursePlanView extends JPanel
      */
     @Override
     public void stateChanged() {
+        // Search results arrive from a background thread; Swing must be updated on its own thread.
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(this::stateChanged);
+            return;
+        }
         final CoursePlanState state =
                 viewModel.getState();
 
         planGrid.setCourses(state.getPlannedCourses());
         refreshPlanActionButtons();
-
-        final String selectedCourseId =
-                state.getSelectedCourseId();
-
-        if (selectedCourseId.isEmpty()) {
-            selectedCourseLabel.setText(
-                    "No course selected");
-            addButton.setEnabled(false);
-        }
-        else {
-            selectedCourseLabel.setText(
-                    "Selected: " + selectedCourseId);
-            addButton.setEnabled(true);
-        }
+        showSearchResults(state.getSearchResults());
 
         if (!state.getErrorMessage().isEmpty()) {
             statusLabel.setForeground(Color.RED);

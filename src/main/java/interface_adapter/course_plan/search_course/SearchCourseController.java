@@ -17,12 +17,12 @@ public class SearchCourseController {
     }
 
     /**
-     * Submits a course lookup.
+     * Submits a course search.
      *
-     * @param courseId the course ID
+     * @param query a code prefix such as {@code CSC1} or words from a title
      */
-    public void execute(String courseId) {
+    public void execute(String query) {
         interactor.execute(
-                new SearchCourseInputData(courseId));
+                new SearchCourseInputData(query));
     }
 }

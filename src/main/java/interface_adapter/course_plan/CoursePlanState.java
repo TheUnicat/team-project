@@ -12,6 +12,7 @@ public class CoursePlanState {
     private String successMessage = "";
     private String errorMessage = "";
     private String selectedCourseId = "";
+    private final List<SearchResultRow> searchResults = new ArrayList<>();
 
     public List<CoursePlanRow> getPlannedCourses() {
         return new ArrayList<>(plannedCourses);
@@ -51,6 +52,25 @@ public class CoursePlanState {
 
     public void setErrorMessage(String errorMessage) {
         this.errorMessage = errorMessage;
+    }
+
+    /**
+     * Returns the courses from the latest search.
+     *
+     * @return a copy of the results in display order
+     */
+    public List<SearchResultRow> getSearchResults() {
+        return new ArrayList<>(searchResults);
+    }
+
+    /**
+     * Replaces the courses from the latest search.
+     *
+     * @param results the new results in display order
+     */
+    public void setSearchResults(List<SearchResultRow> results) {
+        searchResults.clear();
+        searchResults.addAll(results);
     }
 
     public String getSelectedCourseId() {

@@ -2,10 +2,11 @@ package use_case.search_course;
 
 import entity.Course;
 
-import java.util.Optional;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Searches the course catalog by course ID and reports the result.
+ * Searches the course catalog by code prefix or title and reports the matching courses.
  */
 public class SearchCourseInteractor
         implements SearchCourseInputBoundary {
@@ -29,26 +30,32 @@ public class SearchCourseInteractor
     /** {@inheritDoc} */
     @Override
     public void execute(SearchCourseInputData inputData) {
-        final String courseId = inputData.getCourseId()
-                .trim()
-                .toUpperCase();
+        final String query = inputData.getQuery() == null ? "" : inputData.getQuery().trim();
 
-        if (courseId.isEmpty()) {
-            presenter.prepareFailView("Please enter a course ID.");
+        if (query.isEmpty()) {
+            presenter.prepareFailView("Type a course code or title to search.");
             return;
         }
 
-        final Optional<Course> course =
-                dataAccess.findCourseById(courseId);
-
-        if (course.isEmpty()) {
-            presenter.prepareFailView(
-                    "Course " + courseId + " was not found.");
+        final List<Course> courses;
+        try {
+            courses = dataAccess.searchCourses(query);
+        }
+        catch (RuntimeException e) {
+            presenter.prepareFailView("Could not reach the course catalog. Check your connection and try again.");
             return;
         }
 
-        presenter.prepareSuccessView(
-                new SearchCourseOutputData(
-                        course.get().getCourseId()));
+        if (courses.isEmpty()) {
+            presenter.prepareFailView("No courses match \"" + query + "\".");
+            return;
+        }
+
+        final List<SearchCourseOutputData.Result> results = new ArrayList<>();
+        for (Course course : courses) {
+            results.add(new SearchCourseOutputData.Result(
+                    course.getCourseId(), course.getTitle(), course.getPrerequisiteText()));
+        }
+        presenter.prepareSuccessView(new SearchCourseOutputData(query, results));
     }
 }
