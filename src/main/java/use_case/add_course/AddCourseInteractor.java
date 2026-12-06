@@ -7,6 +7,8 @@ import java.util.List;
 
 /**
  * Adds a course to the plan for the selected study year and session.
+ * A full-year course (a Y in its code, as in MAT133Y1) needs a two-term session,
+ * and a half-year course (H) needs a single term.
  */
 public class AddCourseInteractor implements AddCourseInputBoundary {
 
@@ -53,6 +55,22 @@ public class AddCourseInteractor implements AddCourseInputBoundary {
       return;
     }
 
+    final Boolean fullYear = isFullYearCode(courseId.strip());
+    if (Boolean.TRUE.equals(fullYear) && !session.isFullLength()) {
+      presenter.prepareFailView(
+        courseId.strip().toUpperCase() + " is a full-year course. Choose "
+          + CourseSession.FALL_WINTER + " or " + CourseSession.SUMMER_FULL + "."
+      );
+      return;
+    }
+    if (Boolean.FALSE.equals(fullYear) && session.isFullLength()) {
+      presenter.prepareFailView(
+        courseId.strip().toUpperCase() + " is a half-year course. Choose a single term, not "
+          + session + "."
+      );
+      return;
+    }
+
     final PlannedCourse plannedCourse = new PlannedCourse(
       courseId.strip(),
       studyYear,
@@ -95,5 +113,26 @@ public class AddCourseInteractor implements AddCourseInputBoundary {
       );
     }
     presenter.preparePlanLoadedView(courses);
+  }
+
+  /**
+   * Reads the course length from a UofT code: the 7th character is H for a half-year
+   * course (CSC148H1) and Y for a full-year course (MAT133Y1).
+   *
+   * @param courseId the course code
+   * @return true for full-year, false for half-year, null if the code has another format
+   */
+  private static Boolean isFullYearCode(String courseId) {
+    if (courseId.length() < 7) {
+      return null;
+    }
+    final char length = Character.toUpperCase(courseId.charAt(6));
+    if (length == 'Y') {
+      return true;
+    }
+    if (length == 'H') {
+      return false;
+    }
+    return null;
   }
 }

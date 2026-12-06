@@ -42,4 +42,35 @@ public class AddCourseInteractorTest {
         assertEquals(3, dataAccess.getPlannedCourses().size());
         assertTrue(viewModel.getState().getErrorMessage().isEmpty());
     }
+
+    @Test
+    public void fullYearCoursesNeedATwoTermSession() {
+        interactor.execute(new AddCourseInputData("MAT133Y1", 1, CourseSession.FALL));
+        assertEquals("MAT133Y1 is a full-year course. Choose Fall-Winter or Summer - Full.",
+                viewModel.getState().getErrorMessage());
+        assertTrue(dataAccess.getPlannedCourses().isEmpty());
+
+        interactor.execute(new AddCourseInputData("MAT133Y1", 1, CourseSession.FALL_WINTER));
+        interactor.execute(new AddCourseInputData("csc110y1", 1, CourseSession.SUMMER_FULL));
+        assertEquals(2, dataAccess.getPlannedCourses().size());
+        assertTrue(viewModel.getState().getErrorMessage().isEmpty());
+    }
+
+    @Test
+    public void halfYearCoursesNeedASingleTerm() {
+        interactor.execute(new AddCourseInputData("CSC148H1", 1, CourseSession.FALL_WINTER));
+        assertEquals("CSC148H1 is a half-year course. Choose a single term, not Fall-Winter.",
+                viewModel.getState().getErrorMessage());
+        assertTrue(dataAccess.getPlannedCourses().isEmpty());
+
+        interactor.execute(new AddCourseInputData("CSC148H1", 1, CourseSession.SUMMER_SECOND));
+        assertEquals(1, dataAccess.getPlannedCourses().size());
+    }
+
+    @Test
+    public void codesWithoutALengthLetterSkipTheLengthCheck() {
+        interactor.execute(new AddCourseInputData("CSC207", 2, CourseSession.FALL_WINTER));
+        assertEquals(1, dataAccess.getPlannedCourses().size());
+        assertTrue(viewModel.getState().getErrorMessage().isEmpty());
+    }
 }

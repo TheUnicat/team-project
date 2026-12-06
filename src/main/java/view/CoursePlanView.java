@@ -6,6 +6,7 @@ import interface_adapter.course_plan.CoursePlanRow;
 import interface_adapter.course_plan.CoursePlanState;
 import interface_adapter.course_plan.CoursePlanViewModel;
 import interface_adapter.course_plan.CoursePlanViewModelListener;
+import interface_adapter.course_plan.SearchResultRow;
 import interface_adapter.course_plan.export_timetable_pdf.ExportTimetablePdfController;
 import interface_adapter.course_plan.add_course.AddCourseController;
 import interface_adapter.course_plan.delete_course.DeleteCourseController;
@@ -15,6 +16,9 @@ import interface_adapter.course_plan.update_course_status.UpdateCourseStatusCont
 import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
+import java.awt.datatransfer.StringSelection;
+import java.awt.datatransfer.Transferable;
+import java.awt.event.MouseEvent;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -69,6 +73,23 @@ public class CoursePlanView extends JPanel
     private final JLabel statusLabel =
             new JLabel(" ");
 
+    private final DefaultListModel<SearchResultRow> resultsModel =
+            new DefaultListModel<>();
+
+    /** The search results with titles; each one can be dragged onto the timetable. */
+    private final JList<SearchResultRow> resultsList = new JList<>(resultsModel) {
+        @Override
+        public String getToolTipText(MouseEvent event) {
+            final int index = locationToIndex(event.getPoint());
+            if (index < 0) {
+                return null;
+            }
+            final String prerequisites = resultsModel.get(index).getPrerequisiteText();
+            return prerequisites.isEmpty() ? "No prerequisites listed" : "Prerequisites: " + prerequisites;
+        }
+    };
+    private List<SearchResultRow> displayedResults = List.of();
+
     public CoursePlanView(CoursePlanViewModel viewModel, ExportTimetablePdfController exportController) {
         this.viewModel = viewModel;
         this.exportController = exportController;
@@ -78,7 +99,7 @@ public class CoursePlanView extends JPanel
         buildLayout();
 
         addButton.setEnabled(false);
-        courseIdField.setToolTipText("Enter a full course code or a prefix such as CSC207.");
+        courseIdField.setToolTipText("Enter a course code, a prefix such as CSC207, or title words such as calculus.");
         courseResults.setEnabled(false);
         courseResults.setPrototypeDisplayValue("CSC207H1");
         courseResults.getAccessibleContext().setAccessibleName("Matching courses");
@@ -86,6 +107,23 @@ public class CoursePlanView extends JPanel
         updateStatusButton.setEnabled(false);
         deleteButton.setEnabled(false);
         updateStatusButton.addActionListener(event -> updateSelectedCourseStatus());
+
+        resultsList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        resultsList.getAccessibleContext().setAccessibleName("Search results");
+        resultsList.setToolTipText("");
+        // Swing rejects drag support when no display is attached, as in the automated tests.
+        if (!GraphicsEnvironment.isHeadless()) {
+            resultsList.setDragEnabled(true);
+        }
+        resultsList.setTransferHandler(new CourseDragHandler());
+        resultsList.addListSelectionListener(event -> {
+            // Keep the drop-down in step, so "Add Course" adds the course picked in the list.
+            if (!event.getValueIsAdjusting() && resultsList.getSelectedIndex() >= 0
+                    && resultsList.getSelectedIndex() < courseResults.getItemCount()) {
+                courseResults.setSelectedIndex(resultsList.getSelectedIndex());
+            }
+        });
+        planGrid.setCourseDropListener(this::addDroppedCourse);
 
         searchButton.addActionListener(
                 event -> search());
@@ -107,7 +145,7 @@ public class CoursePlanView extends JPanel
         final JPanel controls =
                 new JPanel(new FlowLayout());
 
-        controls.add(new JLabel("Course ID:"));
+        controls.add(new JLabel("Course code or title:"));
         controls.add(courseIdField);
         controls.add(searchButton);
         controls.add(new JLabel("Matches:"));
@@ -140,7 +178,12 @@ public class CoursePlanView extends JPanel
         planActions.add(exportButton);
         planPanel.add(planActions, BorderLayout.SOUTH);
 
+        final JScrollPane resultsScroll = new JScrollPane(resultsList);
+        resultsScroll.setBorder(BorderFactory.createTitledBorder("Search Results (drag onto the timetable)"));
+        resultsScroll.setPreferredSize(new Dimension(280, 0));
+
         add(controls, BorderLayout.NORTH);
+        add(resultsScroll, BorderLayout.WEST);
         add(planPanel, BorderLayout.CENTER);
         add(statusLabel, BorderLayout.SOUTH);
     }
@@ -164,6 +207,27 @@ public class CoursePlanView extends JPanel
                 courseId,
                 studyYear,
                 session);
+    }
+
+    /** Adds a course dragged from the search results onto a timetable cell. */
+    private void addDroppedCourse(String courseId, int studyYear, CourseSession session) {
+        if (!searching && addCourseController != null) {
+            addCourseController.execute(courseId, studyYear, session);
+        }
+    }
+
+    /** Lets a search result be dragged as its course code. */
+    private final class CourseDragHandler extends TransferHandler {
+        @Override
+        public int getSourceActions(JComponent component) {
+            return COPY;
+        }
+
+        @Override
+        protected Transferable createTransferable(JComponent component) {
+            final SearchResultRow selected = resultsList.getSelectedValue();
+            return selected == null ? null : new StringSelection(selected.getCourseId());
+        }
     }
 
     /**
@@ -211,6 +275,7 @@ public class CoursePlanView extends JPanel
     private void showSearchFailure() {
         final CoursePlanState state = viewModel.getState();
         state.setMatchingCourseIds(List.of());
+        state.setSearchResults(List.of());
         state.setSuccessMessage("");
         state.setErrorMessage("Unable to search the course catalog. Please try again.");
         viewModel.notifyStateChanged();
@@ -295,6 +360,14 @@ public class CoursePlanView extends JPanel
             displayedCourseIds = matchingCourseIds;
             courseResults.setModel(new DefaultComboBoxModel<>(matchingCourseIds.toArray(new String[0])));
             courseResults.setSelectedIndex(matchingCourseIds.size() == 1 ? 0 : -1);
+        }
+        final List<SearchResultRow> results = state.getSearchResults();
+        if (!displayedResults.equals(results)) {
+            displayedResults = results;
+            resultsModel.clear();
+            for (SearchResultRow row : results) {
+                resultsModel.addElement(row);
+            }
         }
         refreshAddButton();
 

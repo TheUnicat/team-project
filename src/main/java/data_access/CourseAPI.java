@@ -150,6 +150,20 @@ public class CourseAPI implements SearchCourseDataAccessInterface {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Queries the first page of courses whose code starts with the query or whose title contains it.
+     * Codes ending in 3 search Scarborough and codes ending in 5 search Mississauga;
+     * everything else searches Arts &amp; Science.
+     *
+     * @param query the normalized code prefix or title words
+     * @return the matching courses with titles and prerequisites, sorted by code
+     */
+    @Override
+    public List<Course> findCoursesByCodeOrTitle(String query) {
+        final String text = query.trim();
+        return searchCourses(campusesForCourse(text.toUpperCase()).get(0), text, 0);
+    }
+
     private List<Course> searchCourses(Campus campus, Map<String, String> q, int page) {
         q.put("fields[node--courses]", "title,field_course_title,field_prerequisite,field_corequisite");
         q.put("sort", "title");

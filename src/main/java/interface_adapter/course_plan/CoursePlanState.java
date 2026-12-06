@@ -12,6 +12,7 @@ public class CoursePlanState {
     private String successMessage = "";
     private String errorMessage = "";
     private List<String> matchingCourseIds = List.of();
+    private List<SearchResultRow> searchResults = List.of();
 
     public List<CoursePlanRow> getPlannedCourses() {
         return new ArrayList<>(plannedCourses);
@@ -60,5 +61,23 @@ public class CoursePlanState {
 
     public void setMatchingCourseIds(List<String> matchingCourseIds) {
         this.matchingCourseIds = List.copyOf(matchingCourseIds);
+    }
+
+    /**
+     * Returns the latest search results with titles and prerequisites, for the draggable list.
+     *
+     * @return the results in the same order as {@link #getMatchingCourseIds()}
+     */
+    public List<SearchResultRow> getSearchResults() {
+        return searchResults;
+    }
+
+    /**
+     * Replaces the latest search results.
+     *
+     * @param searchResults the results in display order
+     */
+    public void setSearchResults(List<SearchResultRow> searchResults) {
+        this.searchResults = List.copyOf(searchResults);
     }
 }

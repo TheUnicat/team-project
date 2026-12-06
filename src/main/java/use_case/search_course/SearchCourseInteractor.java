@@ -3,12 +3,13 @@ package use_case.search_course;
 import entity.Course;
 
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * Searches the course catalog by exact code or by code prefix.
+ * Searches the course catalog by exact code, by code prefix, or by words in the title.
  */
 public class SearchCourseInteractor
         implements SearchCourseInputBoundary {
@@ -43,13 +44,13 @@ public class SearchCourseInteractor
             return;
         }
 
-        final List<String> matches;
+        final List<Course> matches;
         try {
             if (FULL_COURSE_CODE.matcher(courseId).matches()) {
-                matches = dataAccess.findCourseById(courseId).map(Course::getCourseId).map(List::of)
+                matches = dataAccess.findCourseById(courseId).map(List::of)
                         .orElseGet(List::of);
             } else {
-                matches = dataAccess.findCourseIdsByPrefix(courseId);
+                matches = dataAccess.findCoursesByCodeOrTitle(courseId);
             }
         } catch (UncheckedIOException exception) {
             presenter.prepareFailView("Unable to reach the course catalog. Please try again.");
@@ -61,6 +62,15 @@ public class SearchCourseInteractor
             return;
         }
 
-        presenter.prepareSuccessView(new SearchCourseOutputData(matches));
+        final List<SearchCourseOutputData.Result> results = new ArrayList<>();
+        final List<String> seen = new ArrayList<>();
+        for (Course course : matches) {
+            if (!seen.contains(course.getCourseId())) {
+                seen.add(course.getCourseId());
+                results.add(new SearchCourseOutputData.Result(
+                        course.getCourseId(), course.getTitle(), course.getPrerequisiteText()));
+            }
+        }
+        presenter.prepareSuccessView(SearchCourseOutputData.withDetails(results));
     }
 }

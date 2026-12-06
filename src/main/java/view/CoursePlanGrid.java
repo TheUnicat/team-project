@@ -10,6 +10,7 @@ import javax.swing.JPanel;
 import javax.swing.JToggleButton;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
+import javax.swing.TransferHandler;
 import javax.swing.UIManager;
 import javax.swing.border.Border;
 import java.awt.BorderLayout;
@@ -19,7 +20,11 @@ import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.Point;
 import java.awt.Rectangle;
+import java.awt.datatransfer.DataFlavor;
+import java.awt.datatransfer.UnsupportedFlavorException;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -27,6 +32,7 @@ import java.util.List;
 /**
  * Displays one horizontal band per study year and four term columns.
  * Courses spanning two terms are displayed as a single selectable entry.
+ * A course code dropped on a term cell is reported to the {@link CourseDropListener}.
  */
 final class CoursePlanGrid extends JPanel implements Scrollable {
     private static final List<String> TERMS = List.of("Fall", "Winter", "Summer I", "Summer II");
@@ -38,6 +44,22 @@ final class CoursePlanGrid extends JPanel implements Scrollable {
 
     private List<CoursePlanRow> courses = List.of();
     private int selectedIndex = -1;
+
+    /** The study year shown in each grid row; 0 for the heading row. Rebuilt by {@link #render()}. */
+    private final List<Integer> yearOfRow = new ArrayList<>();
+    private CourseDropListener dropListener;
+
+    /** Receives a course dropped on the timetable. */
+    interface CourseDropListener {
+        /**
+         * Called when a course code is dropped on a term cell.
+         *
+         * @param courseId the dropped course code
+         * @param studyYear the year band it was dropped on
+         * @param session the session for that term column and the course's length
+         */
+        void courseDropped(String courseId, int studyYear, CourseSession session);
+    }
 
     /**
      * Creates an empty timetable with a fixed number of study years.
@@ -55,7 +77,99 @@ final class CoursePlanGrid extends JPanel implements Scrollable {
 
         final Color line = UIManager.getColor("Separator.foreground");
         cellBorder = BorderFactory.createMatteBorder(0, 0, 1, 1, line == null ? Color.GRAY : line);
+        setTransferHandler(new DropHandler());
         render();
+    }
+
+    /**
+     * Sets who is told when a course is dropped on the timetable.
+     *
+     * @param listener the listener, or {@code null} to ignore drops
+     */
+    void setCourseDropListener(CourseDropListener listener) {
+        this.dropListener = listener;
+    }
+
+    /**
+     * Handles a course code dropped at a point in the grid.
+     *
+     * @param text the dropped text; its first word is taken as the course code
+     * @param point the drop point in grid coordinates
+     * @return whether the point was on a term cell and the drop was reported
+     */
+    boolean dropCourse(String text, Point point) {
+        final String courseId = text == null ? "" : text.trim().split("\\s+")[0].toUpperCase();
+        final int[] target = termCellAt(point);
+        if (courseId.isEmpty() || target == null || dropListener == null) {
+            return false;
+        }
+        dropListener.courseDropped(courseId, target[0], sessionFor(courseId, target[1]));
+        return true;
+    }
+
+    /**
+     * Finds the year band and term column under a point.
+     *
+     * @param point a point in grid coordinates
+     * @return {year, zero-based term}, or {@code null} for headings and empty space
+     */
+    int[] termCellAt(Point point) {
+        final Point cell = ((GridBagLayout) getLayout()).location(point.x, point.y);
+        final int term = cell.x - 1;
+        if (term < 0 || term >= TERMS.size() || cell.y < 1 || cell.y >= yearOfRow.size()) {
+            return null;
+        }
+        final int year = yearOfRow.get(cell.y);
+        return year > 0 ? new int[]{year, term} : null;
+    }
+
+    /**
+     * Chooses the session for a course dropped in a term column. A full-year course (a Y in
+     * the 7th character, as in MAT133Y1) dropped on Fall or Winter takes Fall-Winter, and one
+     * dropped on either summer half takes the full summer.
+     *
+     * @param courseId the course code
+     * @param term the zero-based term column: Fall, Winter, Summer I, Summer II
+     * @return the session to plan the course in
+     */
+    static CourseSession sessionFor(String courseId, int term) {
+        final boolean fullYear = courseId.length() > 6 && courseId.charAt(6) == 'Y';
+        switch (term) {
+            case 0:
+                return fullYear ? CourseSession.FALL_WINTER : CourseSession.FALL;
+            case 1:
+                return fullYear ? CourseSession.FALL_WINTER : CourseSession.WINTER;
+            case 2:
+                return fullYear ? CourseSession.SUMMER_FULL : CourseSession.SUMMER_FIRST;
+            case 3:
+                return fullYear ? CourseSession.SUMMER_FULL : CourseSession.SUMMER_SECOND;
+            default:
+                throw new IllegalArgumentException("Unknown term column: " + term);
+        }
+    }
+
+    /** Accepts text (a course code) dropped on a term cell. */
+    private final class DropHandler extends TransferHandler {
+        @Override
+        public boolean canImport(TransferSupport support) {
+            return support.isDrop()
+                    && support.isDataFlavorSupported(DataFlavor.stringFlavor)
+                    && termCellAt(support.getDropLocation().getDropPoint()) != null;
+        }
+
+        @Override
+        public boolean importData(TransferSupport support) {
+            if (!canImport(support)) {
+                return false;
+            }
+            try {
+                final String text = (String) support.getTransferable().getTransferData(DataFlavor.stringFlavor);
+                return dropCourse(text, support.getDropLocation().getDropPoint());
+            }
+            catch (UnsupportedFlavorException | IOException e) {
+                return false;
+            }
+        }
     }
 
     /**
@@ -90,6 +204,8 @@ final class CoursePlanGrid extends JPanel implements Scrollable {
 
     private void render() {
         removeAll();
+        yearOfRow.clear();
+        yearOfRow.add(0);
         addHeading("Year", 0, 0, 1);
         for (int term = 0; term < TERMS.size(); term++) {
             addHeading(TERMS.get(term), term + 1, 0, 1);
@@ -136,6 +252,9 @@ final class CoursePlanGrid extends JPanel implements Scrollable {
             }
         }
         addHeading("Year " + year, 0, firstRow, lanes.size());
+        for (int lane = 0; lane < lanes.size(); lane++) {
+            yearOfRow.add(year);
+        }
         return lanes.size();
     }
 

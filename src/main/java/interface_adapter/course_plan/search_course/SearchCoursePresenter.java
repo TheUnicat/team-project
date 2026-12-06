@@ -2,9 +2,11 @@ package interface_adapter.course_plan.search_course;
 
 import interface_adapter.course_plan.CoursePlanState;
 import interface_adapter.course_plan.CoursePlanViewModel;
+import interface_adapter.course_plan.SearchResultRow;
 import use_case.search_course.SearchCourseOutputBoundary;
 import use_case.search_course.SearchCourseOutputData;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
 
@@ -32,21 +34,28 @@ public class SearchCoursePresenter
     public void prepareSuccessView(
             SearchCourseOutputData outputData) {
         final List<String> matches = outputData.getCourseIds();
+        final List<SearchResultRow> rows = new ArrayList<>();
+        for (SearchCourseOutputData.Result result : outputData.getResults()) {
+            rows.add(new SearchResultRow(
+                    result.getCourseId(), result.getTitle(), result.getPrerequisiteText()));
+        }
         final String message = matches.size() == 1
-                ? matches.get(0) + " was found."
-                : "Select a matching course.";
-        viewUpdates.execute(() -> showResults(matches, message, ""));
+                ? matches.get(0) + " was found. Drag it onto the timetable, or choose a year and session."
+                : "Drag a matching course onto the timetable, or select one to add.";
+        viewUpdates.execute(() -> showResults(matches, rows, message, ""));
     }
 
     /** {@inheritDoc} */
     @Override
     public void prepareFailView(String errorMessage) {
-        viewUpdates.execute(() -> showResults(List.of(), "", errorMessage));
+        viewUpdates.execute(() -> showResults(List.of(), List.of(), "", errorMessage));
     }
 
-    private void showResults(List<String> matches, String successMessage, String errorMessage) {
+    private void showResults(List<String> matches, List<SearchResultRow> rows,
+                             String successMessage, String errorMessage) {
         final CoursePlanState state = viewModel.getState();
         state.setMatchingCourseIds(matches);
+        state.setSearchResults(rows);
         state.setSuccessMessage(successMessage);
         state.setErrorMessage(errorMessage);
         viewModel.notifyStateChanged();
