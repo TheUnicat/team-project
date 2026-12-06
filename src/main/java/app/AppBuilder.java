@@ -1,15 +1,15 @@
 package app;
 
 import data_access.CourseAPI;
-import data_access.InMemoryCourseDataAccessObject;
-import data_access.TimetablePdfFileWriter;
 import data_access.InMemoryGraduationProgressDataAccessObject;
 import data_access.ProgramRequirementsLoader;
+import data_access.SqliteCourseDataAccessObject;
 import data_access.SqliteUserDataAccessObject;
-import entity.Program;
-import entity.ProgramType;
+import data_access.TimetablePdfFileWriter;
 import entity.CourseCompletionRequirement;
 import entity.LaterYearRequirements;
+import entity.Program;
+import entity.ProgramType;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.course_plan.CoursePlanViewModel;
 import interface_adapter.course_plan.ExportTimetablePdfController;
@@ -43,8 +43,8 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 import use_case.add_course.AddCourseInteractor;
-import use_case.export_timetable_pdf.ExportTimetablePdfInteractor;
 import use_case.delete_course.DeleteCourseInteractor;
+import use_case.export_timetable_pdf.ExportTimetablePdfInteractor;
 import use_case.login.LoginInteractor;
 import use_case.search_course.SearchCourseInteractor;
 import use_case.signup.SignupInteractor;
@@ -59,10 +59,13 @@ import view.TrackGraduationProgressView;
  * Assembles the Swing views and connects them to their use cases.
  */
 public class AppBuilder {
+
+  private static final String DATABASE_PATH = "users.db";
+
   private final CardLayout cardLayout;
   private final JPanel rootPanel;
   private final ViewManagerModel viewManagerModel;
-  private final InMemoryCourseDataAccessObject dataAccess;
+  private final SqliteCourseDataAccessObject dataAccess;
 
   private final SqliteUserDataAccessObject userDataAccess;
 
@@ -80,8 +83,8 @@ public class AppBuilder {
     viewManagerModel.addPropertyChangeListener(evt ->
       cardLayout.show(rootPanel, (String) evt.getNewValue())
     );
-    dataAccess = new InMemoryCourseDataAccessObject();
-    userDataAccess = new SqliteUserDataAccessObject("users.db");
+    dataAccess = new SqliteCourseDataAccessObject(DATABASE_PATH);
+    userDataAccess = new SqliteUserDataAccessObject(DATABASE_PATH);
   }
 
   public AppBuilder addLoginView() {
@@ -95,15 +98,21 @@ public class AppBuilder {
   }
 
   public AppBuilder addCoursePlanView() {
-      coursePlanViewModel = new CoursePlanViewModel();
-      final ExportTimetablePdfPresenter exportPresenter = new ExportTimetablePdfPresenter(coursePlanViewModel);
-        final ExportTimetablePdfInteractor exportInteractor = new ExportTimetablePdfInteractor(
-                dataAccess, new TimetablePdfFileWriter(), exportPresenter);
-        final ExportTimetablePdfController exportController = new ExportTimetablePdfController(exportInteractor);
-        coursePlanView = new CoursePlanView(coursePlanViewModel, exportController);
+    coursePlanViewModel = new CoursePlanViewModel();
+    final ExportTimetablePdfPresenter exportPresenter =
+      new ExportTimetablePdfPresenter(coursePlanViewModel);
+    final ExportTimetablePdfInteractor exportInteractor =
+      new ExportTimetablePdfInteractor(
+        dataAccess,
+        new TimetablePdfFileWriter(),
+        exportPresenter
+      );
+    final ExportTimetablePdfController exportController =
+      new ExportTimetablePdfController(exportInteractor);
+    coursePlanView = new CoursePlanView(coursePlanViewModel, exportController);
 
-        rootPanel.add(coursePlanView, CoursePlanViewModel.VIEW_NAME);
-        return this;
+    rootPanel.add(coursePlanView, CoursePlanViewModel.VIEW_NAME);
+    return this;
   }
 
   public AppBuilder addLoginUseCase() {
@@ -152,7 +161,8 @@ public class AppBuilder {
   }
 
   /**
-   * Connects the course plan view to the in-memory plan storage.
+   * Connects the course plan view to the user's saved plan storage, and shows that plan
+   * after each login.
    *
    * @return this builder
    */
@@ -169,6 +179,13 @@ public class AppBuilder {
     final AddCourseController controller = new AddCourseController(interactor);
 
     coursePlanView.setAddCourseController(controller);
+
+    loginViewModel.addPropertyChangeListener(evt -> {
+      final String username = loginViewModel.getLoggedInUser();
+      if (!username.isEmpty()) {
+        controller.loadCoursePlan(username);
+      }
+    });
 
     return this;
   }
@@ -253,36 +270,54 @@ public class AppBuilder {
       requirements = loader.loadSecondYearRequirements(programId);
       laterYearRequirements = loader.loadLaterYearRequirements(programId);
     } catch (IOException e) {
-      throw new IllegalStateException("Could not load graduation requirements", e);
+      throw new IllegalStateException(
+        "Could not load graduation requirements",
+        e
+      );
     }
 
     final Program program = new Program(
-        programId, "Computer Science Major", ProgramType.MAJOR,
-        firstYearRequirements, requirements, laterYearRequirements);
+      programId,
+      "Computer Science Major",
+      ProgramType.MAJOR,
+      firstYearRequirements,
+      requirements,
+      laterYearRequirements
+    );
 
     final CourseAPI courseCatalog = new CourseAPI();
     final InMemoryGraduationProgressDataAccessObject graduationDataAccess =
-        new InMemoryGraduationProgressDataAccessObject(
-            dataAccess.getCoursePlan(), Map.of(), Map.of(programId, program), Set.of(),
-            courseId -> {
-              try {
-                return courseCatalog.findCourseById(courseId);
-              } catch (UncheckedIOException e) {
-                return Optional.empty();
-              }
-            });
+      new InMemoryGraduationProgressDataAccessObject(
+        dataAccess.getCoursePlan(),
+        Map.of(),
+        Map.of(programId, program),
+        Set.of(),
+        courseId -> {
+          try {
+            return courseCatalog.findCourseById(courseId);
+          } catch (UncheckedIOException e) {
+            return Optional.empty();
+          }
+        }
+      );
 
     final TrackGraduationProgressViewModel viewModel =
-        new TrackGraduationProgressViewModel();
+      new TrackGraduationProgressViewModel();
     final TrackGraduationProgressPresenter presenter =
-        new TrackGraduationProgressPresenter(viewModel, programId);
+      new TrackGraduationProgressPresenter(viewModel, programId);
     final TrackGraduationProgressInteractor interactor =
-        new TrackGraduationProgressInteractor(graduationDataAccess, presenter);
+      new TrackGraduationProgressInteractor(graduationDataAccess, presenter);
     final TrackGraduationProgressController controller =
-        new TrackGraduationProgressController(interactor);
+      new TrackGraduationProgressController(interactor);
 
     coursePlanView.setGraduationProgressView(
-        new TrackGraduationProgressView(controller, viewModel, degreeId, programId));
+      new TrackGraduationProgressView(
+        controller,
+        viewModel,
+        degreeId,
+        programId
+      )
+    );
 
     return this;
   }

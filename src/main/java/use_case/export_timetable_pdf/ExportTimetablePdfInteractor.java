@@ -1,7 +1,12 @@
 package use_case.export_timetable_pdf;
 
+import entity.CourseStatus;
+import entity.PlannedCourse;
+
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 public class ExportTimetablePdfInteractor implements ExportTimetablePdfInputBoundary {
     private final ExportTimetablePdfCoursePlanDataAccessInterface coursePlanDataAccess;
@@ -20,7 +25,7 @@ public class ExportTimetablePdfInteractor implements ExportTimetablePdfInputBoun
     public void execute(ExportTimetablePdfInputData inputData) {
         final Path destination;
         try {
-            destination = pdfGateway.save(inputData.getDestination(), coursePlanDataAccess.getPlannedCourses());
+            destination = pdfGateway.save(inputData.getDestination(), createTimetableData());
         }
         catch (IOException | SecurityException exception) {
             presenter.prepareFailView();
@@ -28,5 +33,19 @@ public class ExportTimetablePdfInteractor implements ExportTimetablePdfInputBoun
         }
 
         presenter.prepareSuccessView(new ExportTimetablePdfOutputData(destination));
+    }
+
+    private TimetablePdfData createTimetableData() {
+        final List<TimetablePdfData.CourseRow> rows = new ArrayList<>();
+        int completedCount = 0;
+        for (PlannedCourse course : coursePlanDataAccess.getPlannedCourses()) {
+            final boolean completed = course.getStatus() == CourseStatus.COMPLETED;
+            if (completed) {
+                completedCount++;
+            }
+            rows.add(new TimetablePdfData.CourseRow(
+                    course.getCourseId(), course.getStudyYear(), course.getSession().toString(), completed));
+        }
+        return new TimetablePdfData(rows, completedCount);
     }
 }

@@ -192,7 +192,7 @@ public class TrackGraduationProgressInteractorTest {
 
         RequirementProgress result =
                 output.get().getProgramProgress().get(0).getRequirements().get(0);
-        assertEquals(COURSE_ID, result.getCourseId());
+        assertEquals(COURSE_ID, result.getRequirement().getCourseId());
         return result.getStatus();
     }
 }

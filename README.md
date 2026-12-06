@@ -19,6 +19,7 @@ check it later or print it onto a paper.
 and graduate.
 - As a student, I want to be able to drag courses from the course list into the timetable to arrange the courses I want
 take in the future, and also have a record of what courses I have taken.
+- Each user's course plan is saved to a local SQLite database, so it is still there the next time they log in.
 - As a student, when I hover over a course name, I want to see both its prerequisites and the courses for which it
 serves as a prerequisite.
 - As a user, I want to create an account and login so I can have the progress of my timetable to be saved for checking
@@ -75,3 +76,35 @@ and available course details for missing requirements.
 requirements are satisfied or still missing.
 - **2a. Requirements are unavailable for a selected degree or program**: The system identifies the affected degree or
 program and marks its progress as unavailable. It continues evaluating selections whose requirements are available.
+## Use Case 3
+**Name**: Create Account and Log In
+
+**Primary Actor**: Student
+
+**Goal**: Create an account and log in, so the student's course plan is saved and can be checked and edited again in the future.
+
+**Preconditions**: The application is open and the login screen is shown.
+
+**Trigger**: The student selects "Sign up here" to create an account or enters their username and password and selects Log in.
+
+**Success Outcome**: The student's account is stored in the local SQLite database with a hashed password. The student is logged in and taken to the course plan view, with the course plan saved under their account loaded. Changes to the plan are saved to the database.
+
+**Main Success Scenario**:
+1. On the login screen, the student selects "Sign up here".
+2. The student enters a username, a password, and the password again, then selects Create account.
+3. The application checks that the username is not empty and not taken, that the password is at least 8 characters, and that both passwords match.
+4. The application hashes the password (PBKDF2 with a random salt) and saves the new account to the SQLite database.
+5. The application returns to the login screen, fills in the username, and shows "Account created. You can log in now."
+6. The student enters their password and selects Log in.
+7. The application finds the account in the database and checks the password against the stored hash.
+8. The application logs the student in and opens the course plan view with their saved course plan loaded from the database.
+
+**Alternative Flows**:
+- 1a. The student already has an account. They skip steps 1–5 and log in directly from step 6.
+- 3a. The username is empty. The application displays "Please enter a username." and stays on the sign-up screen.
+- 3b. The username is already taken. The application displays "That username is already taken." and the student can choose another.
+- 3c. The password is shorter than 8 characters. The application displays "Password must be at least 8 characters."
+- 3d. The two passwords do not match. The application displays "Passwords don't match."
+- 2a / 6a. The student selects the link to switch between the sign-up and login screens at any time.
+- 6b. The username is left empty. The application displays "Please enter a username."
+- 7a. No account has that username, or the password is wrong. The application displays "Incorrect username or password." and the student can retry.

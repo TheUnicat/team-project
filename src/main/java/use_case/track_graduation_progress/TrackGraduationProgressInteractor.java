@@ -1,6 +1,8 @@
 package use_case.track_graduation_progress;
 
 import entity.Course;
+import entity.CourseLevelRule;
+import entity.CreditConstraint;
 import entity.Degree;
 import entity.LaterYearRequirements;
 import entity.Program;
@@ -13,6 +15,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.HashSet;
+import java.util.stream.Collectors;
 
 /**
  * Evaluates graduation progress for the selected degree and programs.
@@ -55,7 +58,8 @@ public class TrackGraduationProgressInteractor
                     programId, program.map(Program::getFirstYearRequirements), completedCourseIds, plannedCourseIds);
             programProgress.add(new GraduationTargetProgress(
                     programId, progress.areRequirementsAvailable(), progress.getRequirements(),
-                    firstYearProgress.getRequirements(), laterYearsProgress, laterYearRequirements));
+                    firstYearProgress.getRequirements(), laterYearsProgress,
+                    laterYearRequirements.map(TrackGraduationProgressInteractor::toLaterYearRulesOutput)));
         }
 
         TrackGraduationProgressOutputData outputData =
@@ -121,11 +125,53 @@ public class TrackGraduationProgressInteractor
                 status = RequirementProgress.Status.MISSING;
             }
 
-            results.add(new RequirementProgress(requirement, status));
+            results.add(new RequirementProgress(toCourseRuleOutput(requirement), status));
         }
 
         return new GraduationTargetProgress(targetId, true, results);
     }
+
+    private static CourseRuleOutput toCourseRuleOutput(CourseCompletionRequirement rule) {
+        switch (rule.getType()) {
+            case COURSE:
+                return new CourseRuleOutput(CourseRuleOutput.Type.COURSE, rule.getCourseId(), List.of());
+            case ALL_OF:
+                return new CourseRuleOutput(CourseRuleOutput.Type.ALL_OF, null, toCourseRuleOutputs(rule.getChildren()));
+            case ANY_OF:
+                return new CourseRuleOutput(CourseRuleOutput.Type.ANY_OF, null, toCourseRuleOutputs(rule.getChildren()));
+            default:
+                throw new IllegalStateException("Unknown requirement type: " + rule.getType());
+        }
+    }
+
+    private static List<CourseRuleOutput> toCourseRuleOutputs(List<CourseCompletionRequirement> rules) {
+        return rules.stream().map(TrackGraduationProgressInteractor::toCourseRuleOutput)
+                .collect(Collectors.toList());
+    }
+
+    private static LaterYearRulesOutput toLaterYearRulesOutput(LaterYearRequirements rules) {
+        List<LaterYearRulesOutput.Group> groups = new ArrayList<>();
+        for (String groupId : rules.getGroupIds()) {
+            LaterYearRequirements.CourseGroup group = rules.getGroup(groupId);
+            List<LaterYearRulesOutput.LevelRule> levelRules = new ArrayList<>();
+            for (CourseLevelRule rule : group.getLevelRules()) {
+                levelRules.add(new LaterYearRulesOutput.LevelRule(
+                        rule.getSubject(), rule.getLevels(), rule.getExcludedCourseIds()));
+            }
+            groups.add(new LaterYearRulesOutput.Group(
+                    groupId, group.getCourseIds(), levelRules,
+                    toCourseRuleOutputs(rules.getGroupAlternatives(groupId)), group.getExcludedGroupId()));
+        }
+
+        List<LaterYearRulesOutput.CreditLimit> limits = new ArrayList<>();
+        for (CreditConstraint constraint : rules.getCreditConstraints()) {
+            limits.add(new LaterYearRulesOutput.CreditLimit(
+                    constraint.getGroups(), constraint.getCourseIds(), constraint.getLevels(),
+                    constraint.getSubject(), constraint.getMinCredits(), constraint.getMaxCredits()));
+        }
+        return new LaterYearRulesOutput(rules.getRequiredCredits(), groups, limits, rules.getIntegrativeCourseIds());
+    }
+
     private static boolean isMetBy(CourseCompletionRequirement requirement, Set<String> courseIds) {
         switch (requirement.getType()) {
             case COURSE:
