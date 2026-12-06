@@ -7,6 +7,7 @@ import interface_adapter.course_plan.search_course.SearchCourseController;
 import interface_adapter.course_plan.search_course.SearchCoursePresenter;
 import org.junit.BeforeClass;
 import org.junit.Test;
+import use_case.add_course.AddCourseInputBoundary;
 import use_case.add_course.AddCourseInputData;
 import use_case.search_course.SearchCourseDataAccessInterface;
 import use_case.search_course.SearchCourseInteractor;
@@ -85,7 +86,17 @@ public class CoursePlanSearchTest {
     private void createView() {
         viewModel = new CoursePlanViewModel();
         view = new CoursePlanView(viewModel, null);
-        view.setAddCourseController(new AddCourseController(addedCourse::set));
+        view.setAddCourseController(new AddCourseController(new AddCourseInputBoundary() {
+            @Override
+            public void execute(AddCourseInputData inputData) {
+                addedCourse.set(inputData);
+            }
+
+            @Override
+            public void loadCoursePlan(String username) {
+                // This fixture exercises searching and adding without logging in.
+            }
+        }));
         final SearchCourseDataAccessInterface catalog = new SearchCourseDataAccessInterface() {
             @Override
             public Optional<Course> findCourseById(String courseId) {
