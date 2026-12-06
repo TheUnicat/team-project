@@ -2,13 +2,18 @@ package use_case.search_course;
 
 import entity.Course;
 
-import java.util.Optional;
+import java.io.UncheckedIOException;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
- * Searches the course catalog by course ID and reports the result.
+ * Searches the course catalog by exact code or by code prefix.
  */
 public class SearchCourseInteractor
         implements SearchCourseInputBoundary {
+
+    private static final Pattern FULL_COURSE_CODE = Pattern.compile("[A-Z]{3}[A-Z0-9]\\d{2}[HY]\\d");
 
     private final SearchCourseDataAccessInterface dataAccess;
     private final SearchCourseOutputBoundary presenter;
@@ -31,24 +36,31 @@ public class SearchCourseInteractor
     public void execute(SearchCourseInputData inputData) {
         final String courseId = inputData.getCourseId()
                 .trim()
-                .toUpperCase();
+                .toUpperCase(Locale.ROOT);
 
         if (courseId.isEmpty()) {
-            presenter.prepareFailView("Please enter a course ID.");
+            presenter.prepareFailView("Please enter a course code.");
             return;
         }
 
-        final Optional<Course> course =
-                dataAccess.findCourseById(courseId);
-
-        if (course.isEmpty()) {
-            presenter.prepareFailView(
-                    "Course " + courseId + " was not found.");
+        final List<String> matches;
+        try {
+            if (FULL_COURSE_CODE.matcher(courseId).matches()) {
+                matches = dataAccess.findCourseById(courseId).map(Course::getCourseId).map(List::of)
+                        .orElseGet(List::of);
+            } else {
+                matches = dataAccess.findCourseIdsByPrefix(courseId);
+            }
+        } catch (UncheckedIOException exception) {
+            presenter.prepareFailView("Unable to reach the course catalog. Please try again.");
             return;
         }
 
-        presenter.prepareSuccessView(
-                new SearchCourseOutputData(
-                        course.get().getCourseId()));
+        if (matches.isEmpty()) {
+            presenter.prepareFailView("No courses found for " + courseId + ".");
+            return;
+        }
+
+        presenter.prepareSuccessView(new SearchCourseOutputData(matches));
     }
 }

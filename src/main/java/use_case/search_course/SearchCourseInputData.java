@@ -6,16 +6,16 @@ public class SearchCourseInputData {
     /**
      * Creates a request to look up a course.
      *
-     * @param courseId the course ID
+     * @param courseId a full course code or a code prefix
      */
     public SearchCourseInputData(String courseId) {
         this.courseId = courseId;
     }
 
     /**
-     * Returns the course ID.
+     * Returns the search text as entered.
      *
-     * @return the requested course ID
+     * @return the full course code or prefix to search for
      */
     public String getCourseId() {
         return courseId;

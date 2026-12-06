@@ -129,6 +129,28 @@ public class CourseAPI implements SearchCourseDataAccessInterface {
             q.put("filter[name][condition][value]", text);
             q.put("filter[name][condition][memberOf]", "any");
         }
+        return searchCourses(campus, q, page);
+    }
+
+    /**
+     * Queries the first page of code-prefix matches in the Arts &amp; Science catalog.
+     *
+     * @param prefix the normalized course code prefix
+     * @return distinct official course codes, sorted by code
+     */
+    @Override
+    public List<String> findCourseIdsByPrefix(String prefix) {
+        Map<String, String> query = new LinkedHashMap<>();
+        query.put("filter[code][condition][path]", "title");
+        query.put("filter[code][condition][operator]", "STARTS_WITH");
+        query.put("filter[code][condition][value]", prefix);
+        return searchCourses(Campus.ARTS_AND_SCIENCE, query, 0).stream()
+                .map(Course::getCourseId)
+                .distinct()
+                .collect(Collectors.toList());
+    }
+
+    private List<Course> searchCourses(Campus campus, Map<String, String> q, int page) {
         q.put("fields[node--courses]", "title,field_course_title,field_prerequisite,field_corequisite");
         q.put("sort", "title");
         q.put("page[offset]", String.valueOf(page * PAGE_SIZE));
@@ -251,7 +273,7 @@ public class CourseAPI implements SearchCourseDataAccessInterface {
 
     // ------------------------------------------------------------------ choosing the calendar
 
-    /** Course codes end in 3 at Scarborough, 5 at Mississauga, 1 at St. George (Arts & Science or Engineering). */
+    /** Course codes end in 3 at Scarborough, 5 at Mississauga, 1 at St. George (Arts &amp; Science or Engineering). */
     private static List<Campus> campusesForCourse(String code) {
         if (code.endsWith("3")) {
             return List.of(Campus.SCARBOROUGH);
@@ -262,7 +284,7 @@ public class CourseAPI implements SearchCourseDataAccessInterface {
         return List.of(Campus.ARTS_AND_SCIENCE, Campus.ENGINEERING);
     }
 
-    /** Program codes start with AS (Arts & Science), SC (Scarborough), ER (Mississauga) or AE (Engineering). */
+    /** Program codes start with AS (Arts &amp; Science), SC (Scarborough), ER (Mississauga) or AE (Engineering). */
     private static Campus campusForProgram(String code) {
         if (code.startsWith("SC")) {
             return Campus.SCARBOROUGH;
