@@ -108,9 +108,21 @@ public class SqliteCourseDataAccessObject
 
   /** {@inheritDoc} */
   @Override
-  public void save(PlannedCourse plannedCourse) {
-    coursePlan.addCourse(plannedCourse);
-    persist();
+  public boolean save(PlannedCourse plannedCourse) {
+    synchronized (coursePlan) {
+      final int position = coursePlan.getPlannedCourses().size();
+      if (!coursePlan.addCourseIfAbsent(plannedCourse)) {
+        return false;
+      }
+      try {
+        persist();
+      } catch (IllegalStateException exception) {
+        // The database has not saved this placement, so restore the in-memory plan.
+        coursePlan.removeCourseAt(position);
+        throw exception;
+      }
+      return true;
+    }
   }
 
   /** {@inheritDoc} */

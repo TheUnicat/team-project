@@ -18,7 +18,9 @@ import java.awt.*;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutionException;
 
 /**
  * Displays course search results and the student's timetable.
@@ -42,8 +44,9 @@ public class CoursePlanView extends JPanel
     private final JButton searchButton =
             new JButton("Search");
 
-    private final JLabel selectedCourseLabel =
-            new JLabel("No course selected");
+    private final JComboBox<String> courseResults = new JComboBox<>();
+    private List<String> displayedCourseIds = List.of();
+    private boolean searching;
 
     private final JComboBox<Integer> yearBox =
             new JComboBox<>(new Integer[]{
@@ -75,6 +78,11 @@ public class CoursePlanView extends JPanel
         buildLayout();
 
         addButton.setEnabled(false);
+        courseIdField.setToolTipText("Enter a full course code or a prefix such as CSC207.");
+        courseResults.setEnabled(false);
+        courseResults.setPrototypeDisplayValue("CSC207H1");
+        courseResults.getAccessibleContext().setAccessibleName("Matching courses");
+        courseResults.addActionListener(event -> refreshAddButton());
         updateStatusButton.setEnabled(false);
         deleteButton.setEnabled(false);
         updateStatusButton.addActionListener(event -> updateSelectedCourseStatus());
@@ -102,7 +110,8 @@ public class CoursePlanView extends JPanel
         controls.add(new JLabel("Course ID:"));
         controls.add(courseIdField);
         controls.add(searchButton);
-        controls.add(selectedCourseLabel);
+        controls.add(new JLabel("Matches:"));
+        controls.add(courseResults);
 
         controls.add(new JLabel("Year:"));
         controls.add(yearBox);
@@ -137,11 +146,13 @@ public class CoursePlanView extends JPanel
     }
 
     /**
-     * Submits the course from the latest successful search with the selected year and session.
+     * Adds the selected search result using its official code and the chosen year and session.
      */
     private void submit() {
-        final String courseId =
-                viewModel.getState().getSelectedCourseId();
+        final String courseId = (String) courseResults.getSelectedItem();
+        if (searching || courseId == null || addCourseController == null) {
+            return;
+        }
 
         final int studyYear =
                 (Integer) yearBox.getSelectedItem();
@@ -155,9 +166,59 @@ public class CoursePlanView extends JPanel
                 session);
     }
 
+    /**
+     * Runs the catalog lookup off the Swing event thread and prevents adding a stale result.
+     * A single match is selected automatically once the search finishes.
+     */
     private void search() {
-        searchCourseController.execute(
-                courseIdField.getText());
+        if (searching || searchCourseController == null) {
+            return;
+        }
+        final String query = courseIdField.getText();
+        searching = true;
+        courseResults.setSelectedIndex(-1);
+        searchButton.setEnabled(false);
+        refreshAddButton();
+        statusLabel.setForeground(UIManager.getColor("Label.foreground"));
+        statusLabel.setText("Searching for courses…");
+
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                searchCourseController.execute(query);
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    showSearchFailure();
+                } catch (ExecutionException exception) {
+                    showSearchFailure();
+                } finally {
+                    searching = false;
+                    searchButton.setEnabled(true);
+                    courseResults.setSelectedIndex(displayedCourseIds.size() == 1 ? 0 : -1);
+                    refreshAddButton();
+                }
+            }
+        }.execute();
+    }
+
+    private void showSearchFailure() {
+        final CoursePlanState state = viewModel.getState();
+        state.setMatchingCourseIds(List.of());
+        state.setSuccessMessage("");
+        state.setErrorMessage("Unable to search the course catalog. Please try again.");
+        viewModel.notifyStateChanged();
+    }
+
+    private void refreshAddButton() {
+        courseResults.setEnabled(!searching && !displayedCourseIds.isEmpty());
+        addButton.setEnabled(!searching && addCourseController != null && courseResults.getSelectedIndex() >= 0);
     }
 
     private void exportTimetable() {
@@ -222,19 +283,13 @@ public class CoursePlanView extends JPanel
         planGrid.setCourses(state.getPlannedCourses());
         refreshPlanActionButtons();
 
-        final String selectedCourseId =
-                state.getSelectedCourseId();
-
-        if (selectedCourseId.isEmpty()) {
-            selectedCourseLabel.setText(
-                    "No course selected");
-            addButton.setEnabled(false);
+        final List<String> matchingCourseIds = state.getMatchingCourseIds();
+        if (!displayedCourseIds.equals(matchingCourseIds)) {
+            displayedCourseIds = matchingCourseIds;
+            courseResults.setModel(new DefaultComboBoxModel<>(matchingCourseIds.toArray(new String[0])));
+            courseResults.setSelectedIndex(matchingCourseIds.size() == 1 ? 0 : -1);
         }
-        else {
-            selectedCourseLabel.setText(
-                    "Selected: " + selectedCourseId);
-            addButton.setEnabled(true);
-        }
+        refreshAddButton();
 
         if (!state.getErrorMessage().isEmpty()) {
             statusLabel.setForeground(Color.RED);
@@ -251,6 +306,7 @@ public class CoursePlanView extends JPanel
     public void setAddCourseController(
             AddCourseController addCourseController) {
         this.addCourseController = addCourseController;
+        refreshAddButton();
     }
     /**
      * Adds the graduation progress view beside the course plan.

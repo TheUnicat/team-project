@@ -1,5 +1,6 @@
 package use_case.add_course;
 
+import entity.CourseSession;
 import entity.PlannedCourse;
 import java.util.ArrayList;
 import java.util.List;
@@ -8,6 +9,9 @@ import java.util.List;
  * Adds a course to the plan for the selected study year and session.
  */
 public class AddCourseInteractor implements AddCourseInputBoundary {
+
+  private static final int MIN_STUDY_YEAR = 1;
+  private static final int MAX_STUDY_YEAR = 5;
 
   private final AddCourseDataAccessInterface dataAccess;
   private final AddCourseOutputBoundary presenter;
@@ -29,13 +33,38 @@ public class AddCourseInteractor implements AddCourseInputBoundary {
   /** {@inheritDoc} */
   @Override
   public void execute(AddCourseInputData inputData) {
+    final String courseId = inputData.getCourseId();
+    final int studyYear = inputData.getStudyYear();
+    final CourseSession session = inputData.getSession();
+
+    // Validate the request here because callers can bypass the planner's dropdowns.
+    if (courseId == null || courseId.isBlank()) {
+      presenter.prepareFailView("Select a course to add.");
+      return;
+    }
+    if (studyYear < MIN_STUDY_YEAR || studyYear > MAX_STUDY_YEAR) {
+      presenter.prepareFailView(
+        "Select a study year from " + MIN_STUDY_YEAR + " to " + MAX_STUDY_YEAR + "."
+      );
+      return;
+    }
+    if (session == null) {
+      presenter.prepareFailView("Select a session for the course.");
+      return;
+    }
+
     final PlannedCourse plannedCourse = new PlannedCourse(
-      inputData.getCourseId(),
-      inputData.getStudyYear(),
-      inputData.getSession()
+      courseId.strip(),
+      studyYear,
+      session
     );
 
-    dataAccess.save(plannedCourse);
+    if (!dataAccess.save(plannedCourse)) {
+      presenter.prepareFailView(
+        plannedCourse.getCourseId() + " is already in your plan for Year " + studyYear + " " + session + "."
+      );
+      return;
+    }
 
     final AddCourseOutputData outputData = new AddCourseOutputData(
       plannedCourse.getCourseId(),

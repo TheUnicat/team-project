@@ -1,23 +1,25 @@
 package use_case.search_course;
 
+import java.util.List;
+
 public class SearchCourseOutputData {
-    private final String courseId;
+    private final List<String> courseIds;
 
     /**
      * Creates the successful course search result.
      *
-     * @param courseId the course ID
+     * @param courseIds the matching official course IDs
      */
-    public SearchCourseOutputData(String courseId) {
-        this.courseId = courseId;
+    public SearchCourseOutputData(List<String> courseIds) {
+        this.courseIds = List.copyOf(courseIds);
     }
 
     /**
-     * Returns the course ID.
+     * Returns the candidate course IDs.
      *
-     * @return the matching course ID
+     * @return the matching official course IDs
      */
-    public String getCourseId() {
-        return courseId;
+    public List<String> getCourseIds() {
+        return courseIds;
     }
 }

@@ -40,6 +40,7 @@ import java.util.Optional;
 import java.util.Set;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 import use_case.add_course.AddCourseInteractor;
 import use_case.delete_course.DeleteCourseInteractor;
@@ -196,7 +197,8 @@ public class AppBuilder {
    */
   public AppBuilder addSearchCourseUseCase() {
     final SearchCoursePresenter searchPresenter = new SearchCoursePresenter(
-      coursePlanViewModel
+      coursePlanViewModel,
+      SwingUtilities::invokeLater
     );
 
     final SearchCourseInteractor searchInteractor = new SearchCourseInteractor(

@@ -21,8 +21,8 @@ public class InMemoryCourseDataAccessObject
   private final CoursePlan coursePlan = new CoursePlan();
 
   @Override
-  public void save(PlannedCourse plannedCourse) {
-    coursePlan.addCourse(plannedCourse);
+  public boolean save(PlannedCourse plannedCourse) {
+    return coursePlan.addCourseIfAbsent(plannedCourse);
   }
 
   /** Keeps one plan for everyone, so the username is ignored. {@inheritDoc} */

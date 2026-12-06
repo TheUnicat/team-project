@@ -20,6 +20,27 @@ public class CoursePlan {
   }
 
   /**
+   * Adds a new placement unless that course is already in the same year and session.
+   *
+   * @param plannedCourse the course placement to add
+   * @return whether the placement was added
+   */
+  public synchronized boolean addCourseIfAbsent(PlannedCourse plannedCourse) {
+    // Check and insert under the same lock so concurrent adds cannot insert duplicates.
+    for (PlannedCourse course : plannedCourses) {
+      if (
+        plannedCourse.getCourseId().equalsIgnoreCase(course.getCourseId()) &&
+        plannedCourse.getStudyYear() == course.getStudyYear() &&
+        plannedCourse.getSession() == course.getSession()
+      ) {
+        return false;
+      }
+    }
+    addCourse(plannedCourse);
+    return true;
+  }
+
+  /**
    * Updates one entry in plan order, even if the course ID appears more than once.
    *
    * @param courseIndex the zero-based position in the plan
