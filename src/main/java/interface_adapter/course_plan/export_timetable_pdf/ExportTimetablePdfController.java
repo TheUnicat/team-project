@@ -1,4 +1,4 @@
-package interface_adapter.course_plan;
+package interface_adapter.course_plan.export_timetable_pdf;
 
 import use_case.export_timetable_pdf.ExportTimetablePdfInputBoundary;
 import use_case.export_timetable_pdf.ExportTimetablePdfInputData;

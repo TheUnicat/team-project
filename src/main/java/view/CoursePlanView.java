@@ -6,7 +6,7 @@ import interface_adapter.course_plan.CoursePlanRow;
 import interface_adapter.course_plan.CoursePlanState;
 import interface_adapter.course_plan.CoursePlanViewModel;
 import interface_adapter.course_plan.CoursePlanViewModelListener;
-import interface_adapter.course_plan.ExportTimetablePdfController;
+import interface_adapter.course_plan.export_timetable_pdf.ExportTimetablePdfController;
 import interface_adapter.course_plan.add_course.AddCourseController;
 import interface_adapter.course_plan.delete_course.DeleteCourseController;
 import interface_adapter.course_plan.search_course.SearchCourseController;
