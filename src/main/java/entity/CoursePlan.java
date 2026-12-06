@@ -14,8 +14,23 @@ public class CoursePlan {
         this.plannedCourses = new ArrayList<>();
     }
 
-    public synchronized void addCourse(PlannedCourse plannedCourse) {
+    /**
+     * Adds a placement unless the same course is already in the same year and session.
+     *
+     * @param plannedCourse the course placement to add
+     * @return whether the placement was added
+     */
+    public synchronized boolean addCourse(PlannedCourse plannedCourse) {
+        // Hold the same lock for the duplicate check and insertion so concurrent adds cannot race.
+        for (PlannedCourse course : plannedCourses) {
+            if (plannedCourse.getCourseId().equalsIgnoreCase(course.getCourseId())
+                    && plannedCourse.getStudyYear() == course.getStudyYear()
+                    && plannedCourse.getSession() == course.getSession()) {
+                return false;
+            }
+        }
         plannedCourses.add(plannedCourse);
+        return true;
     }
 
     /**

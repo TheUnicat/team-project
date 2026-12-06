@@ -19,8 +19,8 @@ public class InMemoryCourseDataAccessObject
     private final CoursePlan coursePlan = new CoursePlan();
 
     @Override
-    public void save(PlannedCourse plannedCourse) {
-        coursePlan.addCourse(plannedCourse);
+    public boolean save(PlannedCourse plannedCourse) {
+        return coursePlan.addCourse(plannedCourse);
     }
 
     /** {@inheritDoc} */

@@ -7,6 +7,7 @@ public interface AddCourseDataAccessInterface {
      * Stores a course entry in the user's plan.
      *
      * @param plannedCourse the entry to store
+     * @return false if the same course is already stored for that year and session
      */
-    void save(PlannedCourse plannedCourse);
+    boolean save(PlannedCourse plannedCourse);
 }
