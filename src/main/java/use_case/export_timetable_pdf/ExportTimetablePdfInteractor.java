@@ -22,8 +22,8 @@ public class ExportTimetablePdfInteractor implements ExportTimetablePdfInputBoun
     }
 
     @Override
-    public byte[] preparePreview() {
-        return pdfGateway.render(createTimetableData());
+    public byte[] preparePreview(TimetableExportScope scope) {
+        return pdfGateway.render(createTimetableData(scope));
     }
 
     @Override
@@ -40,11 +40,15 @@ public class ExportTimetablePdfInteractor implements ExportTimetablePdfInputBoun
         presenter.prepareSuccessView(new ExportTimetablePdfOutputData(destination));
     }
 
-    private TimetablePdfData createTimetableData() {
+    private TimetablePdfData createTimetableData(TimetableExportScope scope) {
         final List<TimetablePdfData.CourseRow> rows = new ArrayList<>();
         int completedCount = 0;
         for (PlannedCourse course : coursePlanDataAccess.getPlannedCourses()) {
             final boolean completed = course.getStatus() == CourseStatus.COMPLETED;
+            if ((scope == TimetableExportScope.PLANNED_ONLY && completed)
+                    || (scope == TimetableExportScope.COMPLETED_ONLY && !completed)) {
+                continue;
+            }
             if (completed) {
                 completedCount++;
             }
