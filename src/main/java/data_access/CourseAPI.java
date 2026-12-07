@@ -164,6 +164,27 @@ public class CourseAPI implements SearchCourseDataAccessInterface {
         return searchCourses(campusesForCourse(text.toUpperCase()).get(0), text, 0);
     }
 
+    /**
+     * Queries the first page of courses whose prerequisite sentence mentions the given code,
+     * in the calendar that course belongs to.
+     *
+     * @param courseId the full course code
+     * @return up to {@link #PAGE_SIZE} official course codes, sorted by code, without the course itself
+     */
+    @Override
+    public List<String> findCourseIdsRequiring(String courseId) {
+        final String code = courseId.trim().toUpperCase();
+        final Map<String, String> query = new LinkedHashMap<>();
+        query.put("filter[prereq][condition][path]", "field_prerequisite.value");
+        query.put("filter[prereq][condition][operator]", "CONTAINS");
+        query.put("filter[prereq][condition][value]", code);
+        return searchCourses(campusesForCourse(code).get(0), query, 0).stream()
+                .map(Course::getCourseId)
+                .filter(id -> !id.equals(code))
+                .distinct()
+                .collect(Collectors.toList());
+    }
+
     private List<Course> searchCourses(Campus campus, Map<String, String> q, int page) {
         q.put("fields[node--courses]", "title,field_course_title,field_prerequisite,field_corequisite");
         q.put("sort", "title");

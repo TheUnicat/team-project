@@ -12,6 +12,7 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.Assert.assertEquals;
@@ -143,5 +144,104 @@ public class SearchCourseInteractorTest {
 
         assertEquals(List.of("CSC207H1", "CSC209H1"), viewModel.getState().getMatchingCourseIds());
         assertEquals("CSC207H1", viewModel.getState().getSearchResults().get(0).toString());
+    }
+
+    @Test
+    public void loadsPrerequisitesForPlannedCourses() {
+        interactor.loadPrerequisites(List.of(" csc148h1 ", "CSC108H1", "CSC148H1", "XYZ999H1"));
+
+        // Each code is looked up once; an unknown course is left out, and "" means none listed.
+        assertEquals(List.of("CSC148H1", "CSC108H1", "XYZ999H1"), catalog.exactLookups);
+        assertEquals(Map.of("CSC148H1", "CSC108H1", "CSC108H1", ""), viewModel.getState().getPrerequisites());
+    }
+
+    @Test
+    public void searchResultsWithTitlesAlsoProvideHoverPrerequisites() {
+        search("CSC1");
+
+        assertEquals("CSC108H1", viewModel.getState().getPrerequisites().get("CSC148H1"));
+        assertTrue(catalog.exactLookups.isEmpty());
+    }
+
+    @Test
+    public void catalogFailureWhileLoadingPrerequisitesIsQuiet() {
+        final SearchCourseDataAccessInterface down = new SearchCourseDataAccessInterface() {
+            @Override
+            public Optional<Course> findCourseById(String courseId) {
+                throw new UncheckedIOException(new IOException("network down"));
+            }
+
+            @Override
+            public List<String> findCourseIdsByPrefix(String prefix) {
+                return List.of();
+            }
+        };
+        new SearchCourseInteractor(down, new SearchCoursePresenter(viewModel, Runnable::run))
+                .loadPrerequisites(List.of("CSC148H1"));
+
+        assertTrue(viewModel.getState().getPrerequisites().isEmpty());
+        assertEquals("", viewModel.getState().getErrorMessage());
+    }
+
+
+    @Test
+    public void loadsTheCoursesThatRequireEachCourse() {
+        final List<String> asked = new ArrayList<>();
+        final SearchCourseDataAccessInterface withReverseSearch = new SearchCourseDataAccessInterface() {
+            @Override
+            public Optional<Course> findCourseById(String courseId) {
+                return Optional.empty();
+            }
+
+            @Override
+            public List<String> findCourseIdsByPrefix(String prefix) {
+                return List.of();
+            }
+
+            @Override
+            public List<String> findCourseIdsRequiring(String courseId) {
+                asked.add(courseId);
+                return courseId.equals("CSC108H1") ? List.of("CSC148H1", "CSC271H1") : List.of();
+            }
+        };
+        new SearchCourseInteractor(withReverseSearch, new SearchCoursePresenter(viewModel, Runnable::run))
+                .loadRequiredFor(List.of(" csc108h1 ", "CSC495H1", "CSC108H1"));
+
+        // Each code is asked once; an empty list means no course requires it.
+        assertEquals(List.of("CSC108H1", "CSC495H1"), asked);
+        assertEquals(Map.of("CSC108H1", List.of("CSC148H1", "CSC271H1"), "CSC495H1", List.of()),
+                viewModel.getState().getRequiredFor());
+    }
+
+    @Test
+    public void catalogsWithoutReverseSearchReportNoRequiringCourses() {
+        interactor.loadRequiredFor(List.of("CSC108H1"));
+
+        assertEquals(Map.of("CSC108H1", List.of()), viewModel.getState().getRequiredFor());
+    }
+
+    @Test
+    public void catalogFailureWhileLoadingRequiredForIsQuiet() {
+        final SearchCourseDataAccessInterface down = new SearchCourseDataAccessInterface() {
+            @Override
+            public Optional<Course> findCourseById(String courseId) {
+                return Optional.empty();
+            }
+
+            @Override
+            public List<String> findCourseIdsByPrefix(String prefix) {
+                return List.of();
+            }
+
+            @Override
+            public List<String> findCourseIdsRequiring(String courseId) {
+                throw new UncheckedIOException(new IOException("network down"));
+            }
+        };
+        new SearchCourseInteractor(down, new SearchCoursePresenter(viewModel, Runnable::run))
+                .loadRequiredFor(List.of("CSC108H1"));
+
+        assertTrue(viewModel.getState().getRequiredFor().isEmpty());
+        assertEquals("", viewModel.getState().getErrorMessage());
     }
 }
