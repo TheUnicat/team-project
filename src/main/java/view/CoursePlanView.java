@@ -23,6 +23,7 @@ import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -322,10 +323,87 @@ public class CoursePlanView extends JPanel
     }
 
     private void exportTimetable() {
-        final byte[] document = exportController.preparePreview();
-        if (TimetablePdfPreview.confirmExport(this, document)) {
-            saveTimetable(document);
+        final JComboBox<String> scope = new JComboBox<>();
+        final JComboBox<String> year = new JComboBox<>();
+        year.addItem("All years");
+        for (int i = 0; i < yearBox.getItemCount(); i++) {
+            year.addItem("Year " + yearBox.getItemAt(i));
         }
+        final JComboBox<String> session = new JComboBox<>();
+        session.addItem("All sessions");
+        for (CourseSession value : CourseSession.values()) {
+            session.addItem(value.toString());
+        }
+
+        final JPanel filters = new JPanel(new GridLayout(0, 2, 8, 8));
+        filters.add(new JLabel("Study year"));
+        filters.add(year);
+        filters.add(new JLabel("Session"));
+        filters.add(session);
+        filters.add(new JLabel("Course status"));
+        filters.add(scope);
+        final JLabel hint = new JLabel(" ");
+        final JPanel scopePanel = new JPanel(new BorderLayout(0, 8));
+        scopePanel.add(filters, BorderLayout.CENTER);
+        scopePanel.add(hint, BorderLayout.SOUTH);
+
+        final JButton preview = new JButton("Preview");
+        final JButton save = new JButton("Save PDF…");
+        final JButton cancel = new JButton("Cancel");
+        final JOptionPane options = new JOptionPane(scopePanel, JOptionPane.PLAIN_MESSAGE,
+                JOptionPane.DEFAULT_OPTION, null, new Object[]{preview, save, cancel}, save);
+        final JDialog dialog = options.createDialog(this, "Export Timetable as PDF");
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+
+        final Map<Integer, byte[]> documents = new HashMap<>();
+        final Runnable refreshScopes = () -> {
+            documents.clear();
+            final int previousScope = scope.getSelectedIndex();
+            final List<String> labels = exportController.scopeLabels(
+                    exportYear(year.getSelectedIndex()), exportSession(session.getSelectedIndex()));
+            scope.setModel(new DefaultComboBoxModel<>(labels.toArray(new String[0])));
+            scope.setSelectedIndex(Math.max(0, previousScope));
+        };
+        scope.addActionListener(event -> {
+            final String label = (String) scope.getSelectedItem();
+            hint.setText(label != null && label.endsWith("(0)") ? "No matching courses." : " ");
+        });
+        year.addActionListener(event -> refreshScopes.run());
+        session.addActionListener(event -> refreshScopes.run());
+        refreshScopes.run();
+        dialog.pack();
+
+        preview.addActionListener(event -> TimetablePdfPreview.showPreview(dialog,
+                documents.computeIfAbsent(scope.getSelectedIndex(), index -> preparePdf(
+                        year.getSelectedIndex(), session.getSelectedIndex(), index))));
+        save.addActionListener(event -> {
+            final byte[] document = documents.computeIfAbsent(scope.getSelectedIndex(), index -> preparePdf(
+                    year.getSelectedIndex(), session.getSelectedIndex(), index));
+            dialog.dispose();
+            saveTimetable(document);
+        });
+        cancel.addActionListener(event -> dialog.dispose());
+
+        try {
+            dialog.setVisible(true);
+        }
+        finally {
+            dialog.dispose();
+        }
+    }
+
+    private byte[] preparePdf(int yearIndex, int sessionIndex, int scopeIndex) {
+        final CourseStatus status = scopeIndex == 1 ? CourseStatus.PLANNED
+                : scopeIndex == 2 ? CourseStatus.COMPLETED : null;
+        return exportController.preparePreview(exportYear(yearIndex), exportSession(sessionIndex), status);
+    }
+
+    private Integer exportYear(int index) {
+        return index == 0 ? null : yearBox.getItemAt(index - 1);
+    }
+
+    private static CourseSession exportSession(int index) {
+        return index == 0 ? null : CourseSession.values()[index - 1];
     }
 
     private void saveTimetable(byte[] document) {
