@@ -25,6 +25,16 @@ serves as a prerequisite.
 - As a user, I want to create an account and login so I can have the progress of my timetable to be saved for checking
 and editing purpose in the future.
 
+## Minimal Viable Product (MVP)
+
+| Team Member | MVP Use Case                        |
+| ----------- | ----------------------------------- |
+| Matthew He  | View Course Prerequisites           |
+| Leo Wu      | Create Account, Log In and Database |
+| Haoran Zhao | Manage Course Plan                  |
+| Cola He     | Track Graduation Progress           |
+| Zefeng Xu   | Export Timetable as PDF             |
+
 ## User Cases
 ## Use Case 1
 **Name**: Export Timetable as PDF
@@ -243,3 +253,45 @@ program and marks its progress as unavailable. It continues evaluating selection
 
 - **1a. The selected course is already Completed.** The student requests to return it to **Planned**. The system saves and displays the **Planned** status.
 - **2a. The selection no longer refers to an entry in the plan.** The system asks the student to select an existing entry and keeps the plan unchanged.
+
+## Entities
+
+### Course
+
+Represents a catalog course with a course ID, title, credit value, description, prerequisites, and corequisites.
+
+### CoursePlan
+
+Holds the student's timetable entries and supports adding, removing, and updating them.
+
+### PlannedCourse
+
+Records the course ID, study year, `CourseSession`, and `CourseStatus` (`PLANNED` or `COMPLETED`) for one timetable entry.
+
+### User
+
+Represents a student account with a username and password hash.
+
+### Degree
+
+Represents a graduation target, such as an Honours Bachelor of Science, and holds its degree-level requirements.
+
+### Program
+
+Represents a Specialist, Major, or Minor (`ProgramType`) and holds the requirements used to evaluate progress toward that program.
+
+### CourseCompletionRequirement
+
+Represents a single required course (`COURSE`) or a group of nested requirements (`ALL_OF` or `ANY_OF`).
+
+### LaterYearRequirements
+
+Groups later-year program requirements, including eligible course groups, credit constraints, and eligible integrative courses.
+
+### CreditConstraint
+
+Defines minimum or maximum credit requirements for eligible courses.
+
+### CourseLevelRule
+
+Defines which courses qualify by subject and course level, with support for excluding specific course IDs.
