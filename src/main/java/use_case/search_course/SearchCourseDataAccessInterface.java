@@ -38,4 +38,16 @@ public interface SearchCourseDataAccessInterface {
         }
         return courses;
     }
+
+
+    /**
+     * Finds the courses that list the given course in their prerequisites.
+     * Catalogs that cannot search prerequisites can rely on this default, which finds none.
+     *
+     * @param courseId the full course code, such as {@code CSC148H1}
+     * @return the official codes of the courses that require it, sorted by code
+     */
+    default List<String> findCourseIdsRequiring(String courseId) {
+        return List.of();
+    }
 }

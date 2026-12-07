@@ -22,10 +22,13 @@ import java.awt.event.MouseEvent;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Map;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 
 /**
@@ -86,11 +89,25 @@ public class CoursePlanView extends JPanel
             if (index < 0) {
                 return null;
             }
-            final String prerequisites = resultsModel.get(index).getPrerequisiteText();
-            return prerequisites.isEmpty() ? "No prerequisites listed" : "Prerequisites: " + prerequisites;
+            final SearchResultRow row = resultsModel.get(index);
+            final String prerequisites = row.getPrerequisiteText();
+            final String courseId = row.getCourseId().toUpperCase(Locale.ROOT);
+            final List<String> requiring = viewModel.getState().getRequiredFor().get(courseId);
+            if (requiring == null) {
+                // Looked up the first time the mouse rests on the course; shown on the next hover.
+                loadRequiredFor(List.of(courseId));
+            }
+            return (prerequisites.isEmpty() ? "No prerequisites listed" : "Prerequisites: " + prerequisites)
+                    + " — " + (requiring == null ? "Required for: loading…" : CoursePlanGrid.requiredForText(requiring));
         }
     };
     private List<SearchResultRow> displayedResults = List.of();
+
+    /** Planned course codes whose prerequisites were already requested from the catalog. */
+    private final Set<String> requestedPrerequisites = new HashSet<>();
+
+    /** Course codes whose "required for" list was already requested from the catalog. */
+    private final Set<String> requestedRequiredFor = new HashSet<>();
 
     public CoursePlanView(CoursePlanViewModel viewModel, ExportTimetablePdfController exportController) {
         this.viewModel = viewModel;
@@ -209,6 +226,65 @@ public class CoursePlanView extends JPanel
                 courseId,
                 studyYear,
                 session);
+    }
+
+    /**
+     * Asks the catalog, off the Swing thread, for the prerequisites of planned courses that
+     * have none yet (for example a plan loaded at login). Each course is asked for once.
+     */
+    private void loadMissingPrerequisites(CoursePlanState state) {
+        if (searchCourseController == null) {
+            return;
+        }
+        final Map<String, String> known = state.getPrerequisites();
+        final List<String> missing = new ArrayList<>();
+        for (CoursePlanRow course : state.getPlannedCourses()) {
+            final String courseId = course.getCourseId().toUpperCase(Locale.ROOT);
+            if (!known.containsKey(courseId) && requestedPrerequisites.add(courseId)) {
+                missing.add(courseId);
+            }
+        }
+        final List<String> planned = new ArrayList<>();
+        for (CoursePlanRow course : state.getPlannedCourses()) {
+            planned.add(course.getCourseId().toUpperCase(Locale.ROOT));
+        }
+        loadRequiredFor(planned);
+        if (missing.isEmpty()) {
+            return;
+        }
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                searchCourseController.loadPrerequisites(missing);
+                return null;
+            }
+        }.execute();
+    }
+
+    /**
+     * Asks the catalog, off the Swing thread, which courses require the given courses.
+     * Each course is asked for once.
+     */
+    private void loadRequiredFor(List<String> courseIds) {
+        if (searchCourseController == null) {
+            return;
+        }
+        final List<String> missing = new ArrayList<>();
+        for (String courseId : courseIds) {
+            if (requestedRequiredFor.add(courseId)) {
+                missing.add(courseId);
+            }
+        }
+        if (missing.isEmpty()) {
+            return;
+        }
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                searchCourseController.loadRequiredFor(missing);
+                return null;
+            }
+        }.execute();
     }
 
     /** Adds a course dragged from the search results onto a timetable cell. */
@@ -432,6 +508,9 @@ public class CoursePlanView extends JPanel
                 viewModel.getState();
 
         planGrid.setCourses(state.getPlannedCourses());
+        planGrid.setPrerequisites(state.getPrerequisites());
+        planGrid.setRequiredFor(state.getRequiredFor());
+        loadMissingPrerequisites(state);
         refreshPlanActionButtons();
 
         final List<String> matchingCourseIds = state.getMatchingCourseIds();
