@@ -108,3 +108,28 @@ program and marks its progress as unavailable. It continues evaluating selection
 - 2a / 6a. The student selects the link to switch between the sign-up and login screens at any time.
 - 6b. The username is left empty. The application displays "Please enter a username."
 - 7a. No account has that username, or the password is wrong. The application displays "Incorrect username or password." and the student can retry.
+
+## Use Case 4
+**Name**: Manage Course Plan
+
+**Primary Actor**: Student
+
+**Goal**: Organize future courses by year and term and keep track of completed courses.
+
+**Preconditions**: The student is logged in and the course plan is open.
+
+**Trigger**: The student searches for a course to add to their timetable.
+
+**Success Outcome**: The course appears in the selected year and term, and the updated plan is saved under the student's account.
+
+**Main Success Scenario**:
+1. The student searches for a course by course code or title.
+2. The application displays matching courses.
+3. The student drags a matching course into the desired year and term on the timetable.
+4. The application adds the course as Planned and saves the updated course plan.
+
+**Alternative Flows**:
+- 2a. No courses match the search. The student can revise the search and try again.
+- 3a. The same course is already in the selected year and term. The application rejects the duplicate and the plan stays the same.
+- 4a. The student selects a course already on the timetable and chooses Mark Completed or Mark Planned. The application updates the status and saves the change.
+- 4b. The student selects a course and chooses Delete Selected Course. The application removes the selected entry and saves the updated plan.
