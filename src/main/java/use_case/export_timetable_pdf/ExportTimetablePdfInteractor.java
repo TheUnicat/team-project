@@ -1,5 +1,6 @@
 package use_case.export_timetable_pdf;
 
+import entity.CourseSession;
 import entity.CourseStatus;
 import entity.PlannedCourse;
 
@@ -22,8 +23,13 @@ public class ExportTimetablePdfInteractor implements ExportTimetablePdfInputBoun
     }
 
     @Override
-    public byte[] preparePreview(TimetableExportScope scope) {
-        return pdfGateway.render(createTimetableData(scope));
+    public byte[] preparePreview(TimetableExportScope scope, Integer year, CourseSession session) {
+        return pdfGateway.render(createTimetableData(scope, year, session));
+    }
+
+    @Override
+    public TimetablePdfData summarize(Integer year, CourseSession session) {
+        return createTimetableData(TimetableExportScope.ALL, year, session);
     }
 
     @Override
@@ -40,10 +46,14 @@ public class ExportTimetablePdfInteractor implements ExportTimetablePdfInputBoun
         presenter.prepareSuccessView(new ExportTimetablePdfOutputData(destination));
     }
 
-    private TimetablePdfData createTimetableData(TimetableExportScope scope) {
+    private TimetablePdfData createTimetableData(TimetableExportScope scope, Integer year, CourseSession session) {
         final List<TimetablePdfData.CourseRow> rows = new ArrayList<>();
         int completedCount = 0;
         for (PlannedCourse course : coursePlanDataAccess.getPlannedCourses()) {
+            if ((year != null && course.getStudyYear() != year)
+                    || (session != null && course.getSession() != session)) {
+                continue;
+            }
             final boolean completed = course.getStatus() == CourseStatus.COMPLETED;
             if ((scope == TimetableExportScope.PLANNED_ONLY && completed)
                     || (scope == TimetableExportScope.COMPLETED_ONLY && !completed)) {
