@@ -17,8 +17,8 @@
 check it later or print it onto a paper.
 - As a student, I want to track my academic process and know what course I need to take in order to complete my degree
 and graduate.
-- As a student, I want to be able to drag courses from the course list into the timetable to arrange the courses I want
-take in the future, and also have a record of what courses I have taken.
+- As a student, I want to organize my courses by study year and term and record which ones I’ve completed, so that I
+  can see what I’ve already taken and plan what to take next. See [Manage Course Plan](#use-case-4).
 - Each user's course plan is saved to a local SQLite database, so it is still there the next time they log in.
 - As a student, when I hover over a course name, I want to see both its prerequisites and the courses for which it
 serves as a prerequisite.
@@ -156,3 +156,88 @@ program and marks its progress as unavailable. It continues evaluating selection
 - 3a. The course has no listed prerequisites. The application displays "No prerequisites listed."
 
 **Planned Extension**: Show which other courses list the selected course as a prerequisite.
+
+## Use Case 6: Find a Course
+
+**Primary Actor**: Student
+
+**Preconditions**: The student has the course planner open.
+
+**Trigger**: The student submits a course search.
+
+**Success Outcome**: The student sees matching course codes and titles.
+
+**Main Success Scenario**
+
+1. The student submits a full course code, a code prefix, or words from a course title.
+2. The system searches the course catalog.
+3. The system displays the matching courses.
+
+**Extensions**
+
+- **1a. The search is blank.** The system prompts the student to enter a search term.
+- **2a. The catalog is unavailable.** The system explains that it cannot reach the catalog and lets the student retry.
+- **3a. No courses match.** The system reports that no courses were found and lets the student revise the search.
+
+## Use Case 7: Add a Course to the Plan
+
+**Primary Actor**: Student
+
+**Preconditions**: The student is logged in, their course plan is open, and they have identified a course in the catalog.
+
+**Trigger**: The student requests to add the course to a particular study year and session.
+
+**Success Outcome**: The course appears in the chosen year and session as **Planned**, and the updated course plan is saved.
+
+**Main Success Scenario**
+
+1. The student specifies the course, study year, and session.
+2. The system checks that the session matches the course length and that the same course is not already in that year and session.
+3. The system adds the course as **Planned**, saves the change, and displays the updated timetable.
+
+**Extensions**
+
+- **1a. The student drags a search result onto the timetable.** The destination sets the study year and session, and the system continues with the same checks.
+- **2a. The session does not match the course length.** The system asks the student to choose a single term for a half-year course or a two-term session for a full-year course.
+- **2b. The course is already in the chosen year and session.** The system reports the duplicate and keeps the plan unchanged.
+
+## Use Case 8: Remove a Course from the Plan
+
+**Primary Actor**: Student
+
+**Preconditions**: The student is logged in and their course plan is open.
+
+**Trigger**: The student requests to remove a selected course entry.
+
+**Success Outcome**: The selected entry is removed and the updated course plan is saved.
+
+**Main Success Scenario**
+
+1. The student selects the course entry they want to remove and requests its removal.
+2. The system removes that entry and saves the change.
+3. The system displays the updated timetable.
+
+**Extension**
+
+- **2a. The selection no longer refers to an entry in the plan.** The system asks the student to select an existing entry and keeps the plan unchanged.
+
+## Use Case 9: Change a Course’s Completion Status
+
+**Primary Actor**: Student
+
+**Preconditions**: The student is logged in and their course plan is open.
+
+**Trigger**: The student requests a status change for a selected course entry.
+
+**Success Outcome**: The timetable displays the saved status for the selected entry.
+
+**Main Success Scenario**
+
+1. The student selects a **Planned** course and requests to mark it as **Completed**.
+2. The system updates the selected entry and saves the new status.
+3. The system displays the entry as **Completed** in the timetable.
+
+**Extensions**
+
+- **1a. The selected course is already Completed.** The student requests to return it to **Planned**. The system saves and displays the **Planned** status.
+- **2a. The selection no longer refers to an entry in the plan.** The system asks the student to select an existing entry and keeps the plan unchanged.
