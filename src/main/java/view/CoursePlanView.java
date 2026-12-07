@@ -22,6 +22,8 @@ import java.awt.event.MouseEvent;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutionException;
@@ -287,27 +289,46 @@ public class CoursePlanView extends JPanel
     }
 
     private void exportTimetable() {
-        final Object[] options = {"All courses", "Planned only", "Completed only", "Cancel"};
-        final int selection = JOptionPane.showOptionDialog(
-                this, "Which courses would you like to export?", "Export Timetable as PDF",
-                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
+        final JComboBox<String> scope = new JComboBox<>(
+                new String[]{"All courses", "Planned only", "Completed only"});
+        final JPanel scopePanel = new JPanel(new BorderLayout(0, 8));
+        scopePanel.add(new JLabel("Which courses would you like to export?"), BorderLayout.NORTH);
+        scopePanel.add(scope, BorderLayout.CENTER);
 
-        final byte[] document;
-        switch (selection) {
-            case 0:
-                document = exportController.preparePreview();
-                break;
-            case 1:
-                document = exportController.preparePlannedPreview();
-                break;
-            case 2:
-                document = exportController.prepareCompletedPreview();
-                break;
-            default:
-                return;
-        }
-        if (TimetablePdfPreview.confirmExport(this, document)) {
+        final JButton preview = new JButton("Preview");
+        final JButton save = new JButton("Save PDF…");
+        final JButton cancel = new JButton("Cancel");
+        final JOptionPane options = new JOptionPane(scopePanel, JOptionPane.PLAIN_MESSAGE,
+                JOptionPane.DEFAULT_OPTION, null, new Object[]{preview, save, cancel}, save);
+        final JDialog dialog = options.createDialog(this, "Export Timetable as PDF");
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+
+        final Map<Integer, byte[]> documents = new HashMap<>();
+        preview.addActionListener(event -> TimetablePdfPreview.showPreview(dialog,
+                documents.computeIfAbsent(scope.getSelectedIndex(), this::preparePdf)));
+        save.addActionListener(event -> {
+            final byte[] document = documents.computeIfAbsent(scope.getSelectedIndex(), this::preparePdf);
+            dialog.dispose();
             saveTimetable(document);
+        });
+        cancel.addActionListener(event -> dialog.dispose());
+
+        try {
+            dialog.setVisible(true);
+        }
+        finally {
+            dialog.dispose();
+        }
+    }
+
+    private byte[] preparePdf(int scopeIndex) {
+        switch (scopeIndex) {
+            case 1:
+                return exportController.preparePlannedPreview();
+            case 2:
+                return exportController.prepareCompletedPreview();
+            default:
+                return exportController.preparePreview();
         }
     }
 

@@ -11,19 +11,11 @@ final class TimetablePdfPreview {
     private TimetablePdfPreview() {
     }
 
-    static boolean confirmExport(Component parent, byte[] document) {
-        final String message;
-        if (open(document)) {
-            message = "Review the timetable in your PDF viewer, then return here to save it.";
+    static void showPreview(Component parent, byte[] document) {
+        if (!open(document)) {
+            JOptionPane.showMessageDialog(parent, "The PDF viewer could not open the preview.",
+                    "Timetable PDF Preview", JOptionPane.WARNING_MESSAGE);
         }
-        else {
-            message = "The PDF viewer could not open the preview. You can still save the PDF.";
-        }
-
-        final Object[] options = {"Save PDF…", "Cancel"};
-        return JOptionPane.showOptionDialog(parent, message, "Timetable PDF Preview",
-                JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,
-                null, options, options[1]) == 0;
     }
 
     private static boolean open(byte[] document) {
