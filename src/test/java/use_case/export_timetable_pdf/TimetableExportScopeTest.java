@@ -9,7 +9,9 @@ import interface_adapter.course_plan.export_timetable_pdf.ExportTimetablePdfCont
 import org.junit.Test;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -47,6 +49,32 @@ public class TimetableExportScopeTest {
         assertFalse(completed.contains("(CSC207H1)"));
         assertTrue(completed.contains("0 total   /   0 planned   /   0 completed"));
         assertTrue(completed.contains("Page 1 of 1"));
+    }
+
+    @Test
+    public void countsAndPreviewUseTheSelectedYearAndSession() {
+        final CoursePlan plan = new CoursePlan();
+        plan.addCourse(new PlannedCourse("CSC207H1", 2, CourseSession.FALL));
+        plan.addCourse(new PlannedCourse("CSC236H1", 2, CourseSession.FALL));
+        plan.addCourse(new PlannedCourse("MAT237Y1", 3, CourseSession.FALL));
+        plan.addCourse(new PlannedCourse("CSC209H1", 2, CourseSession.WINTER));
+        assertTrue(plan.updateCourseStatus(1, CourseStatus.COMPLETED));
+        final ExportTimetablePdfController controller = createController(plan);
+
+        assertEquals(List.of("All courses (2)", "Planned only (1)", "Completed only (1)"),
+                controller.scopeLabels(2, CourseSession.FALL));
+        assertEquals(List.of("All courses (1)", "Planned only (1)", "Completed only (0)"),
+                controller.scopeLabels(2, CourseSession.WINTER));
+        assertEquals(List.of("All courses (0)", "Planned only (0)", "Completed only (0)"),
+                controller.scopeLabels(3, CourseSession.WINTER));
+
+        final String completed = pdfText(controller.preparePreview(2, CourseSession.FALL, CourseStatus.COMPLETED));
+
+        assertTrue(completed.contains("(CSC236H1)"));
+        assertFalse(completed.contains("(CSC207H1)"));
+        assertFalse(completed.contains("(MAT237Y1)"));
+        assertFalse(completed.contains("(CSC209H1)"));
+        assertTrue(completed.contains("1 total   /   0 planned   /   1 completed"));
     }
 
     private static ExportTimetablePdfController createController(CoursePlan plan) {
