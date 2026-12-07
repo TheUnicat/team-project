@@ -31,6 +31,27 @@ public class ExportTimetablePdfInteractorTest {
         assertRowAppearsInOrder(pdf, "MAT237Y1", "Year 3", "Winter", "Planned");
     }
 
+    @Test
+    public void previewIncludesEmptyStateAndPageNumber() {
+        final String pdf = previewText();
+
+        assertTrue(pdf.contains("No courses planned."));
+        assertTrue(pdf.contains("Page 1 of 1"));
+    }
+
+    @Test
+    public void previewPaginatesLongTimetables() {
+        for (int index = 1; index <= 22; index++) {
+            coursePlan.addCourse(new PlannedCourse("CSC" + (200 + index), 2, CourseSession.FALL));
+        }
+
+        final String pdf = previewText();
+
+        assertTrue(pdf.contains("Page 1 of 2"));
+        assertTrue(pdf.contains("Page 2 of 2"));
+        assertTrue(pdf.indexOf("(CSC222)") > pdf.indexOf("(Page 1 of 2)"));
+    }
+
     private String previewText() {
         return new String(interactor.preparePreview(), StandardCharsets.ISO_8859_1);
     }
