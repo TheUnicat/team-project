@@ -133,3 +133,26 @@ program and marks its progress as unavailable. It continues evaluating selection
 - 3a. The same course is already in the selected year and term. The application rejects the duplicate and the plan stays the same.
 - 4a. The student selects a course already on the timetable and chooses Mark Completed or Mark Planned. The application updates the status and saves the change.
 - 4b. The student selects a course and chooses Delete Selected Course. The application removes the selected entry and saves the updated plan.
+
+## Use Case 5
+**Name**: View Course Prerequisites
+
+**Primary Actor**: Student
+
+**Goal**: Find out what a course requires before adding it to the timetable.
+
+**Preconditions**: The student has course search results.
+
+**Trigger**: The student hovers over a course in the search results.
+
+**Success Outcome**: The student can read the course's listed prerequisites without leaving the course planner.
+
+**Main Success Scenario**:
+1. The student finds the course they want to check in the search results.
+2. The student hovers over the course result.
+3. The application displays the course's prerequisite information in a tooltip.
+
+**Alternative Flows**:
+- 3a. The course has no listed prerequisites. The application displays "No prerequisites listed."
+
+**Planned Extension**: Show which other courses list the selected course as a prerequisite.
