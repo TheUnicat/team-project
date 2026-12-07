@@ -22,6 +22,7 @@ import java.awt.event.MouseEvent;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.List;
 import java.util.Locale;
@@ -302,10 +303,11 @@ public class CoursePlanView extends JPanel
         final JDialog dialog = options.createDialog(this, "Export Timetable as PDF");
         dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
 
+        final Map<Integer, byte[]> documents = new HashMap<>();
         preview.addActionListener(event -> TimetablePdfPreview.showPreview(dialog,
-                preparePdf(scope.getSelectedIndex())));
+                documents.computeIfAbsent(scope.getSelectedIndex(), this::preparePdf)));
         save.addActionListener(event -> {
-            final byte[] document = preparePdf(scope.getSelectedIndex());
+            final byte[] document = documents.computeIfAbsent(scope.getSelectedIndex(), this::preparePdf);
             dialog.dispose();
             saveTimetable(document);
         });
