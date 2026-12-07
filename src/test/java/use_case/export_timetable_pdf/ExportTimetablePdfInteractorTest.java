@@ -5,13 +5,25 @@ import entity.CoursePlan;
 import entity.CourseSession;
 import entity.CourseStatus;
 import entity.PlannedCourse;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class ExportTimetablePdfInteractorTest {
+    @Rule
+    public final TemporaryFolder temporaryFolder = new TemporaryFolder();
+
     private final CoursePlan coursePlan = new CoursePlan();
     private final RecordingPresenter presenter = new RecordingPresenter();
     private final ExportTimetablePdfInputBoundary interactor = new ExportTimetablePdfInteractor(
@@ -52,6 +64,32 @@ public class ExportTimetablePdfInteractorTest {
         assertTrue(pdf.indexOf("(CSC222)") > pdf.indexOf("(Page 1 of 2)"));
     }
 
+    @Test
+    public void exportSavesExactPreviewEvenWhenPlanChanges() throws IOException {
+        coursePlan.addCourse(new PlannedCourse("CSC207H1", 2, CourseSession.FALL));
+        final Path destination = temporaryFolder.getRoot().toPath().resolve("timetable.pdf");
+        final byte[] preview = interactor.preparePreview();
+        assertFalse(Files.exists(destination));
+        assertTrue(coursePlan.updateCourseStatus(0, CourseStatus.COMPLETED));
+
+        interactor.execute(new ExportTimetablePdfInputData(destination, preview));
+
+        assertArrayEquals(preview, Files.readAllBytes(destination));
+        assertEquals(destination.toAbsolutePath(), presenter.savedPath);
+        assertFalse(presenter.failed);
+    }
+
+    @Test
+    public void exportReportsFailureWhenDestinationDirectoryIsMissing() {
+        final Path destination = temporaryFolder.getRoot().toPath().resolve("missing/timetable.pdf");
+
+        interactor.execute(new ExportTimetablePdfInputData(destination, interactor.preparePreview()));
+
+        assertTrue(presenter.failed);
+        assertNull(presenter.savedPath);
+        assertFalse(Files.exists(destination));
+    }
+
     private String previewText() {
         return new String(interactor.preparePreview(), StandardCharsets.ISO_8859_1);
     }
@@ -66,12 +104,17 @@ public class ExportTimetablePdfInteractorTest {
     }
 
     private static final class RecordingPresenter implements ExportTimetablePdfOutputBoundary {
+        private Path savedPath;
+        private boolean failed;
+
         @Override
         public void prepareSuccessView(ExportTimetablePdfOutputData outputData) {
+            savedPath = outputData.getSavedPath();
         }
 
         @Override
         public void prepareFailView() {
+            failed = true;
         }
     }
 }
