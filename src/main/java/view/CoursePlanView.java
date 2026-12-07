@@ -222,7 +222,25 @@ public class CoursePlanView extends JPanel
     }
 
     private void exportTimetable() {
-        final byte[] document = exportController.preparePreview();
+        final Object[] options = {"All courses", "Planned only", "Completed only", "Cancel"};
+        final int selection = JOptionPane.showOptionDialog(
+                this, "Which courses would you like to export?", "Export Timetable as PDF",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
+
+        final byte[] document;
+        switch (selection) {
+            case 0:
+                document = exportController.preparePreview();
+                break;
+            case 1:
+                document = exportController.preparePlannedPreview();
+                break;
+            case 2:
+                document = exportController.prepareCompletedPreview();
+                break;
+            default:
+                return;
+        }
         if (TimetablePdfPreview.confirmExport(this, document)) {
             saveTimetable(document);
         }
