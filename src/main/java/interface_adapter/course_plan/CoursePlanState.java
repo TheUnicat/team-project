@@ -3,7 +3,9 @@ package interface_adapter.course_plan;
 import entity.CourseStatus;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class CoursePlanState {
     private final List<CoursePlanRow> plannedCourses =
@@ -13,6 +15,7 @@ public class CoursePlanState {
     private String errorMessage = "";
     private List<String> matchingCourseIds = List.of();
     private List<SearchResultRow> searchResults = List.of();
+    private final Map<String, String> prerequisites = new HashMap<>();
 
     public List<CoursePlanRow> getPlannedCourses() {
         return new ArrayList<>(plannedCourses);
@@ -68,6 +71,25 @@ public class CoursePlanState {
      *
      * @return the results in the same order as {@link #getMatchingCourseIds()}
      */
+    /**
+     * Returns the prerequisite sentence of each course looked up so far, keyed by upper-case
+     * course code. An empty sentence means the calendar lists no prerequisites.
+     *
+     * @return a copy of the known prerequisites
+     */
+    public Map<String, String> getPrerequisites() {
+        return Map.copyOf(prerequisites);
+    }
+
+    /**
+     * Remembers prerequisites for the timetable's hover text.
+     *
+     * @param prerequisitesByCourseId each course code with its prerequisite sentence
+     */
+    public void addPrerequisites(Map<String, String> prerequisitesByCourseId) {
+        prerequisitesByCourseId.forEach((courseId, text) -> prerequisites.put(courseId.toUpperCase(), text));
+    }
+
     public List<SearchResultRow> getSearchResults() {
         return searchResults;
     }

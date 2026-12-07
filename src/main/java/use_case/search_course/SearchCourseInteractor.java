@@ -4,8 +4,10 @@ import entity.Course;
 
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
@@ -72,5 +74,27 @@ public class SearchCourseInteractor
             }
         }
         presenter.prepareSuccessView(SearchCourseOutputData.withDetails(results));
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public void loadPrerequisites(List<String> courseIds) {
+        final Map<String, String> prerequisites = new LinkedHashMap<>();
+        for (String requested : courseIds) {
+            final String courseId = requested == null ? "" : requested.trim().toUpperCase(Locale.ROOT);
+            if (courseId.isEmpty() || prerequisites.containsKey(courseId)) {
+                continue;
+            }
+            try {
+                dataAccess.findCourseById(courseId)
+                        .ifPresent(course -> prerequisites.put(courseId, course.getPrerequisiteText()));
+            } catch (UncheckedIOException exception) {
+                // Hover text is optional, so an unreachable catalog only leaves it without prerequisites.
+                break;
+            }
+        }
+        if (!prerequisites.isEmpty()) {
+            presenter.preparePrerequisitesView(prerequisites);
+        }
     }
 }

@@ -28,6 +28,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 /**
  * Displays one horizontal band per study year and four term columns.
@@ -43,6 +45,7 @@ final class CoursePlanGrid extends JPanel implements Scrollable {
     private final Border cellBorder;
 
     private List<CoursePlanRow> courses = List.of();
+    private Map<String, String> prerequisites = Map.of();
     private int selectedIndex = -1;
 
     /** The study year shown in each grid row; 0 for the heading row. Rebuilt by {@link #render()}. */
@@ -202,6 +205,29 @@ final class CoursePlanGrid extends JPanel implements Scrollable {
         render();
     }
 
+    /**
+     * Sets the prerequisites shown when the mouse rests on a course.
+     *
+     * @param prerequisitesByCourseId prerequisite sentences keyed by upper-case course code;
+     *                                an empty sentence means the course has none
+     */
+    void setPrerequisites(Map<String, String> prerequisitesByCourseId) {
+        if (prerequisites.equals(prerequisitesByCourseId)) {
+            return;
+        }
+        prerequisites = Map.copyOf(prerequisitesByCourseId);
+        render();
+    }
+
+    /** The course's placement and status, followed by its prerequisites once they are known. */
+    String hoverText(CoursePlanRow course) {
+        final String known = prerequisites.get(course.getCourseId().toUpperCase(Locale.ROOT));
+        if (known == null) {
+            return course.toString();
+        }
+        return course + " — " + (known.isEmpty() ? "No prerequisites listed" : "Prerequisites: " + known);
+    }
+
     private void render() {
         removeAll();
         yearOfRow.clear();
@@ -288,7 +314,7 @@ final class CoursePlanGrid extends JPanel implements Scrollable {
                            int span, ButtonGroup selection) {
         final JToggleButton button = new JToggleButton(course.getCourseId() + " · " + course.getStatusLabel());
         button.putClientProperty("html.disable", true);
-        button.setToolTipText(course.toString());
+        button.setToolTipText(hoverText(course));
         button.getAccessibleContext().setAccessibleName(course.toString());
         button.setMargin(new Insets(2, 4, 2, 4));
         // The grid sets the column widths, so long labels cannot resize individual terms.

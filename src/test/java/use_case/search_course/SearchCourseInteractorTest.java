@@ -12,6 +12,7 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.Assert.assertEquals;
@@ -143,5 +144,42 @@ public class SearchCourseInteractorTest {
 
         assertEquals(List.of("CSC207H1", "CSC209H1"), viewModel.getState().getMatchingCourseIds());
         assertEquals("CSC207H1", viewModel.getState().getSearchResults().get(0).toString());
+    }
+
+    @Test
+    public void loadsPrerequisitesForPlannedCourses() {
+        interactor.loadPrerequisites(List.of(" csc148h1 ", "CSC108H1", "CSC148H1", "XYZ999H1"));
+
+        // Each code is looked up once; an unknown course is left out, and "" means none listed.
+        assertEquals(List.of("CSC148H1", "CSC108H1", "XYZ999H1"), catalog.exactLookups);
+        assertEquals(Map.of("CSC148H1", "CSC108H1", "CSC108H1", ""), viewModel.getState().getPrerequisites());
+    }
+
+    @Test
+    public void searchResultsWithTitlesAlsoProvideHoverPrerequisites() {
+        search("CSC1");
+
+        assertEquals("CSC108H1", viewModel.getState().getPrerequisites().get("CSC148H1"));
+        assertTrue(catalog.exactLookups.isEmpty());
+    }
+
+    @Test
+    public void catalogFailureWhileLoadingPrerequisitesIsQuiet() {
+        final SearchCourseDataAccessInterface down = new SearchCourseDataAccessInterface() {
+            @Override
+            public Optional<Course> findCourseById(String courseId) {
+                throw new UncheckedIOException(new IOException("network down"));
+            }
+
+            @Override
+            public List<String> findCourseIdsByPrefix(String prefix) {
+                return List.of();
+            }
+        };
+        new SearchCourseInteractor(down, new SearchCoursePresenter(viewModel, Runnable::run))
+                .loadPrerequisites(List.of("CSC148H1"));
+
+        assertTrue(viewModel.getState().getPrerequisites().isEmpty());
+        assertEquals("", viewModel.getState().getErrorMessage());
     }
 }

@@ -119,4 +119,20 @@ public class CoursePlanGridDropTest {
             assertArrayEquals(new int[]{2, 0}, grid.termCellAt(centreOf(grid, 1, 3)));
         });
     }
+
+    @Test
+    public void hoverTextAddsPrerequisitesOnceTheyAreKnown() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            final CoursePlanRow csc148 = new CoursePlanRow("csc148h1", 1, CourseSession.WINTER, CourseStatus.PLANNED);
+            final CoursePlanRow csc108 = new CoursePlanRow("CSC108H1", 1, CourseSession.FALL, CourseStatus.PLANNED);
+            final CoursePlanGrid grid = laidOutGrid(List.of(csc148, csc108));
+            assertEquals(csc148.toString(), grid.hoverText(csc148));
+
+            grid.setPrerequisites(java.util.Map.of("CSC148H1", "CSC108H1/ (equivalent programming experience)",
+                    "CSC108H1", ""));
+            assertEquals(csc148 + " — Prerequisites: CSC108H1/ (equivalent programming experience)",
+                    grid.hoverText(csc148));
+            assertEquals(csc108 + " — No prerequisites listed", grid.hoverText(csc108));
+        });
+    }
 }

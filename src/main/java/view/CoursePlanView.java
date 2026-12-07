@@ -22,8 +22,12 @@ import java.awt.event.MouseEvent;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 
 /**
@@ -89,6 +93,9 @@ public class CoursePlanView extends JPanel
         }
     };
     private List<SearchResultRow> displayedResults = List.of();
+
+    /** Planned course codes whose prerequisites were already requested from the catalog. */
+    private final Set<String> requestedPrerequisites = new HashSet<>();
 
     public CoursePlanView(CoursePlanViewModel viewModel, ExportTimetablePdfController exportController) {
         this.viewModel = viewModel;
@@ -207,6 +214,34 @@ public class CoursePlanView extends JPanel
                 courseId,
                 studyYear,
                 session);
+    }
+
+    /**
+     * Asks the catalog, off the Swing thread, for the prerequisites of planned courses that
+     * have none yet (for example a plan loaded at login). Each course is asked for once.
+     */
+    private void loadMissingPrerequisites(CoursePlanState state) {
+        if (searchCourseController == null) {
+            return;
+        }
+        final Map<String, String> known = state.getPrerequisites();
+        final List<String> missing = new ArrayList<>();
+        for (CoursePlanRow course : state.getPlannedCourses()) {
+            final String courseId = course.getCourseId().toUpperCase(Locale.ROOT);
+            if (!known.containsKey(courseId) && requestedPrerequisites.add(courseId)) {
+                missing.add(courseId);
+            }
+        }
+        if (missing.isEmpty()) {
+            return;
+        }
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                searchCourseController.loadPrerequisites(missing);
+                return null;
+            }
+        }.execute();
     }
 
     /** Adds a course dragged from the search results onto a timetable cell. */
@@ -353,6 +388,8 @@ public class CoursePlanView extends JPanel
                 viewModel.getState();
 
         planGrid.setCourses(state.getPlannedCourses());
+        planGrid.setPrerequisites(state.getPrerequisites());
+        loadMissingPrerequisites(state);
         refreshPlanActionButtons();
 
         final List<String> matchingCourseIds = state.getMatchingCourseIds();

@@ -8,6 +8,7 @@ import use_case.search_course.SearchCourseOutputData;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Executor;
 
 /** Publishes search results on the view update executor. */
@@ -56,8 +57,24 @@ public class SearchCoursePresenter
         final CoursePlanState state = viewModel.getState();
         state.setMatchingCourseIds(matches);
         state.setSearchResults(rows);
+        // Results that came with a title also came with their prerequisites, so keep them for hover text.
+        for (SearchResultRow row : rows) {
+            if (!row.getTitle().isEmpty()) {
+                state.addPrerequisites(Map.of(row.getCourseId(), row.getPrerequisiteText()));
+            }
+        }
         state.setSuccessMessage(successMessage);
         state.setErrorMessage(errorMessage);
         viewModel.notifyStateChanged();
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public void preparePrerequisitesView(Map<String, String> prerequisitesByCourseId) {
+        final Map<String, String> copy = Map.copyOf(prerequisitesByCourseId);
+        viewUpdates.execute(() -> {
+            viewModel.getState().addPrerequisites(copy);
+            viewModel.notifyStateChanged();
+        });
     }
 }
