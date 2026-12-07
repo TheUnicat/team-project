@@ -151,8 +151,10 @@ program and marks its progress as unavailable. It continues evaluating selection
 1. The student finds the course they want to check in the search results.
 2. The student hovers over the course result.
 3. The application displays the course's prerequisite information in a tooltip.
+4. The tooltip also lists the courses that name this course as a prerequisite ("Required for: ..."), up to ten codes followed by a count of the rest. The first hover on a search result shows "Required for: loading…" while the application looks them up.
 
 **Alternative Flows**:
+- 2a. The student hovers over a course already on the timetable. The application displays the same prerequisite and "Required for" information after the course's year, session and status.
 - 3a. The course has no listed prerequisites. The application displays "No prerequisites listed."
-
-**Planned Extension**: Show which other courses list the selected course as a prerequisite.
+- 4a. No other course lists this course as a prerequisite. The application displays "Not a prerequisite for other courses."
+- 4b. The course catalog cannot be reached. The tooltip shows only the information the application already has.

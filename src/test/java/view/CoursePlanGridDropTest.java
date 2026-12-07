@@ -135,4 +135,39 @@ public class CoursePlanGridDropTest {
             assertEquals(csc108 + " — No prerequisites listed", grid.hoverText(csc108));
         });
     }
+
+
+    @Test
+    public void hoverTextAddsTheCoursesThatRequireACourse() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            final CoursePlanRow csc108 = new CoursePlanRow("CSC108H1", 1, CourseSession.FALL, CourseStatus.PLANNED);
+            final CoursePlanGrid grid = laidOutGrid(List.of(csc108));
+
+            grid.setRequiredFor(java.util.Map.of("CSC108H1", List.of("CSC148H1", "CSC271H1")));
+            assertEquals(csc108 + " — Required for: CSC148H1, CSC271H1", grid.hoverText(csc108));
+
+            grid.setPrerequisites(java.util.Map.of("CSC108H1", ""));
+            assertEquals(csc108 + " — No prerequisites listed — Required for: CSC148H1, CSC271H1",
+                    grid.hoverText(csc108));
+        });
+    }
+
+    @Test
+    public void requiredForTextListsTenCoursesAndCountsTheRest() {
+        assertEquals("Not a prerequisite for other courses", CoursePlanGrid.requiredForText(List.of()));
+        assertEquals("Required for: CSC207H1", CoursePlanGrid.requiredForText(List.of("CSC207H1")));
+
+        final List<String> many = new ArrayList<>();
+        for (int i = 0; i < 13; i++) {
+            many.add("CSC3" + (10 + i) + "H1");
+        }
+        assertEquals("Required for: CSC310H1, CSC311H1, CSC312H1, CSC313H1, CSC314H1, CSC315H1, CSC316H1, "
+                + "CSC317H1, CSC318H1, CSC319H1 and 3 more", CoursePlanGrid.requiredForText(many));
+
+        // A full catalog page (50 courses) may be incomplete, so the count is a lower bound.
+        while (many.size() < 50) {
+            many.add("MAT" + (100 + many.size()) + "H1");
+        }
+        assertTrue(CoursePlanGrid.requiredForText(many).endsWith(" and 40+ more"));
+    }
 }

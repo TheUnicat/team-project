@@ -77,4 +77,15 @@ public class SearchCoursePresenter
             viewModel.notifyStateChanged();
         });
     }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public void prepareRequiredForView(Map<String, List<String>> requiredForByCourseId) {
+        final Map<String, List<String>> copy = Map.copyOf(requiredForByCourseId);
+        viewUpdates.execute(() -> {
+            viewModel.getState().addRequiredFor(copy);
+            viewModel.notifyStateChanged();
+        });
+    }
 }

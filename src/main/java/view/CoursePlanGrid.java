@@ -46,6 +46,13 @@ final class CoursePlanGrid extends JPanel implements Scrollable {
 
     private List<CoursePlanRow> courses = List.of();
     private Map<String, String> prerequisites = Map.of();
+    private Map<String, List<String>> requiredFor = Map.of();
+
+    /** How many "required for" course codes a hover text lists before summarising the rest. */
+    private static final int MAX_REQUIRED_FOR_SHOWN = 10;
+
+    /** The catalog returns at most this many courses, so a list this long may be incomplete. */
+    private static final int CATALOG_PAGE_SIZE = 50;
     private int selectedIndex = -1;
 
     /** The study year shown in each grid row; 0 for the heading row. Rebuilt by {@link #render()}. */
@@ -219,13 +226,54 @@ final class CoursePlanGrid extends JPanel implements Scrollable {
         render();
     }
 
-    /** The course's placement and status, followed by its prerequisites once they are known. */
-    String hoverText(CoursePlanRow course) {
-        final String known = prerequisites.get(course.getCourseId().toUpperCase(Locale.ROOT));
-        if (known == null) {
-            return course.toString();
+    /**
+     * Sets, for the hover text, which courses list each course as a prerequisite.
+     *
+     * @param requiredForByCourseId course codes that require each upper-case course code
+     */
+    void setRequiredFor(Map<String, List<String>> requiredForByCourseId) {
+        if (requiredFor.equals(requiredForByCourseId)) {
+            return;
         }
-        return course + " — " + (known.isEmpty() ? "No prerequisites listed" : "Prerequisites: " + known);
+        requiredFor = Map.copyOf(requiredForByCourseId);
+        render();
+    }
+
+    /**
+     * The course's placement and status, followed by its prerequisites and the courses that
+     * require it, each once it is known.
+     */
+    String hoverText(CoursePlanRow course) {
+        final String courseId = course.getCourseId().toUpperCase(Locale.ROOT);
+        final StringBuilder text = new StringBuilder(course.toString());
+        final String known = prerequisites.get(courseId);
+        if (known != null) {
+            text.append(" — ").append(known.isEmpty() ? "No prerequisites listed" : "Prerequisites: " + known);
+        }
+        final List<String> requiring = requiredFor.get(courseId);
+        if (requiring != null) {
+            text.append(" — ").append(requiredForText(requiring));
+        }
+        return text.toString();
+    }
+
+    /**
+     * Describes the courses that list a course as a prerequisite.
+     *
+     * @param requiring the codes of the courses that require it
+     * @return for example "Required for: CSC207H1, CSC236H1 and 3 more"; the count ends in "+"
+     *         when the catalog may know further courses
+     */
+    static String requiredForText(List<String> requiring) {
+        if (requiring.isEmpty()) {
+            return "Not a prerequisite for other courses";
+        }
+        final int shown = Math.min(requiring.size(), MAX_REQUIRED_FOR_SHOWN);
+        final String listed = String.join(", ", requiring.subList(0, shown));
+        return requiring.size() > shown
+                ? "Required for: " + listed + " and " + (requiring.size() - shown)
+                        + (requiring.size() >= CATALOG_PAGE_SIZE ? "+" : "") + " more"
+                : "Required for: " + listed;
     }
 
     private void render() {

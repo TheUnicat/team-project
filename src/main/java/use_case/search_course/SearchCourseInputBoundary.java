@@ -17,4 +17,12 @@ public interface SearchCourseInputBoundary {
      * @param courseIds the official course codes to look up
      */
     void loadPrerequisites(List<String> courseIds);
+
+    /**
+     * Looks up which courses list each given course as a prerequisite and reports them
+     * to the output boundary. Catalog failures are skipped quietly.
+     *
+     * @param courseIds the official course codes to look up
+     */
+    void loadRequiredFor(List<String> courseIds);
 }

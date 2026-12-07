@@ -36,4 +36,14 @@ public class SearchCourseController {
     public void loadPrerequisites(List<String> courseIds) {
         interactor.loadPrerequisites(courseIds);
     }
+
+
+    /**
+     * Requests, for hover text, the courses that list each given course as a prerequisite.
+     *
+     * @param courseIds the official course codes
+     */
+    public void loadRequiredFor(List<String> courseIds) {
+        interactor.loadRequiredFor(courseIds);
+    }
 }

@@ -97,4 +97,26 @@ public class SearchCourseInteractor
             presenter.preparePrerequisitesView(prerequisites);
         }
     }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public void loadRequiredFor(List<String> courseIds) {
+        final Map<String, List<String>> requiredFor = new LinkedHashMap<>();
+        for (String requested : courseIds) {
+            final String courseId = requested == null ? "" : requested.trim().toUpperCase(Locale.ROOT);
+            if (courseId.isEmpty() || requiredFor.containsKey(courseId)) {
+                continue;
+            }
+            try {
+                requiredFor.put(courseId, List.copyOf(dataAccess.findCourseIdsRequiring(courseId)));
+            } catch (UncheckedIOException exception) {
+                // Hover text is optional, so an unreachable catalog only leaves this part out.
+                break;
+            }
+        }
+        if (!requiredFor.isEmpty()) {
+            presenter.prepareRequiredForView(requiredFor);
+        }
+    }
 }
