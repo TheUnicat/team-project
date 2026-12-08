@@ -4,8 +4,6 @@ import entity.CourseSession;
 import entity.CourseStatus;
 import use_case.export_timetable_pdf.ExportTimetablePdfInputBoundary;
 import use_case.export_timetable_pdf.ExportTimetablePdfInputData;
-
-import use_case.export_timetable_pdf.TimetableExportScope;
 import use_case.export_timetable_pdf.TimetablePdfData;
 
 import java.nio.file.Path;
@@ -23,18 +21,15 @@ public class ExportTimetablePdfController {
     }
 
     public byte[] preparePlannedPreview() {
-        return interactor.preparePreview(TimetableExportScope.PLANNED_ONLY);
+        return interactor.preparePreview(CourseStatus.PLANNED, null, null);
     }
 
     public byte[] prepareCompletedPreview() {
-        return interactor.preparePreview(TimetableExportScope.COMPLETED_ONLY);
+        return interactor.preparePreview(CourseStatus.COMPLETED, null, null);
     }
 
     public byte[] preparePreview(Integer year, CourseSession session, CourseStatus status) {
-        final TimetableExportScope scope = status == null ? TimetableExportScope.ALL
-                : status == CourseStatus.PLANNED ? TimetableExportScope.PLANNED_ONLY
-                : TimetableExportScope.COMPLETED_ONLY;
-        return interactor.preparePreview(scope, year, session);
+        return interactor.preparePreview(status, year, session);
     }
 
     public List<String> scopeLabels(Integer year, CourseSession session) {
