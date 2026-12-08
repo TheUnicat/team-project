@@ -18,7 +18,7 @@ check it later or print it onto a paper.
 - As a student, I want to track my academic process and know what course I need to take in order to complete my degree
 and graduate.
 - As a student, I want to organize my courses by study year and term and record which ones I’ve completed, so that I
-  can see what I’ve already taken and plan what to take next. See [Manage Course Plan](#use-case-4).
+  can see what I’ve already taken and plan what to take next.
 - Each user's course plan is saved to a local SQLite database, so it is still there the next time they log in.
 - As a student, when I hover over a course name, I want to see both its prerequisites and the courses for which it
 serves as a prerequisite.
@@ -31,7 +31,7 @@ and editing purpose in the future.
 | ----------- | ----------------------------------- |
 | Matthew He  | View Course Prerequisites           |
 | Leo Wu      | Create Account, Log In and Database |
-| Haoran Zhao | Manage Course Plan                  |
+| Haoran Zhao | [Find a Course](#use-case-5-find-a-course)<br>[Add a Course to the Plan](#use-case-6-add-a-course-to-the-plan)<br>[Remove a Course from the Plan](#use-case-7-remove-a-course-from-the-plan)<br>[Change a Course’s Completion Status](#use-case-8-change-a-courses-completion-status) |
 | Cola He     | Track Graduation Progress           |
 | Zefeng Xu   | Export Timetable as PDF             |
 
@@ -120,31 +120,6 @@ program and marks its progress as unavailable. It continues evaluating selection
 - 7a. No account has that username, or the password is wrong. The application displays "Incorrect username or password." and the student can retry.
 
 ## Use Case 4
-**Name**: Manage Course Plan
-
-**Primary Actor**: Student
-
-**Goal**: Organize future courses by year and term and keep track of completed courses.
-
-**Preconditions**: The student is logged in and the course plan is open.
-
-**Trigger**: The student searches for a course to add to their timetable.
-
-**Success Outcome**: The course appears in the selected year and term, and the updated plan is saved under the student's account.
-
-**Main Success Scenario**:
-1. The student searches for a course by course code or title.
-2. The application displays matching courses.
-3. The student drags a matching course into the desired year and term on the timetable.
-4. The application adds the course as Planned and saves the updated course plan.
-
-**Alternative Flows**:
-- 2a. No courses match the search. The student can revise the search and try again.
-- 3a. The same course is already in the selected year and term. The application rejects the duplicate and the plan stays the same.
-- 4a. The student selects a course already on the timetable and chooses Mark Completed or Mark Planned. The application updates the status and saves the change.
-- 4b. The student selects a course and chooses Delete Selected Course. The application removes the selected entry and saves the updated plan.
-
-## Use Case 5
 **Name**: View Course Prerequisites
 
 **Primary Actor**: Student
@@ -169,7 +144,7 @@ program and marks its progress as unavailable. It continues evaluating selection
 - 4a. No other course lists this course as a prerequisite. The application displays "Not a prerequisite for other courses."
 - 4b. The course catalog cannot be reached. The tooltip shows only the information the application already has.
 
-## Use Case 6: Find a Course
+## Use Case 5: Find a Course
 
 **Primary Actor**: Student
 
@@ -191,7 +166,7 @@ program and marks its progress as unavailable. It continues evaluating selection
 - **2a. The catalog is unavailable.** The system explains that it cannot reach the catalog and lets the student retry.
 - **3a. No courses match.** The system reports that no courses were found and lets the student revise the search.
 
-## Use Case 7: Add a Course to the Plan
+## Use Case 6: Add a Course to the Plan
 
 **Primary Actor**: Student
 
@@ -213,7 +188,7 @@ program and marks its progress as unavailable. It continues evaluating selection
 - **2a. The session does not match the course length.** The system asks the student to choose a single term for a half-year course or a two-term session for a full-year course.
 - **2b. The course is already in the chosen year and session.** The system reports the duplicate and keeps the plan unchanged.
 
-## Use Case 8: Remove a Course from the Plan
+## Use Case 7: Remove a Course from the Plan
 
 **Primary Actor**: Student
 
@@ -233,7 +208,7 @@ program and marks its progress as unavailable. It continues evaluating selection
 
 - **2a. The selection no longer refers to an entry in the plan.** The system asks the student to select an existing entry and keeps the plan unchanged.
 
-## Use Case 9: Change a Course’s Completion Status
+## Use Case 8: Change a Course’s Completion Status
 
 **Primary Actor**: Student
 
