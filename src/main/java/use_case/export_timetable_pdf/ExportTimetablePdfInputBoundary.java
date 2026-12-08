@@ -1,17 +1,15 @@
 package use_case.export_timetable_pdf;
 
 import entity.CourseSession;
+import entity.CourseStatus;
 
 public interface ExportTimetablePdfInputBoundary {
     default byte[] preparePreview() {
-        return preparePreview(TimetableExportScope.ALL);
+        return preparePreview(null, null, null);
     }
 
-    default byte[] preparePreview(TimetableExportScope scope) {
-        return preparePreview(scope, null, null);
-    }
-
-    byte[] preparePreview(TimetableExportScope scope, Integer year, CourseSession session);
+    /** A null filter includes all values for that field. */
+    byte[] preparePreview(CourseStatus status, Integer year, CourseSession session);
 
     TimetablePdfData summarize(Integer year, CourseSession session);
 

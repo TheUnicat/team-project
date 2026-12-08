@@ -415,7 +415,7 @@ public class CoursePlanView extends JPanel
         refreshScopes.run();
         dialog.pack();
 
-        preview.addActionListener(event -> TimetablePdfPreview.showPreview(dialog,
+        preview.addActionListener(event -> TimetablePDFView.showPreview(dialog,
                 documents.computeIfAbsent(scope.getSelectedIndex(), index -> preparePdf(
                         year.getSelectedIndex(), session.getSelectedIndex(), index))));
         save.addActionListener(event -> {
